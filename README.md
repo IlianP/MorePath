@@ -1,8 +1,8 @@
-# MorePath
+# MorsePath
 
 Morse lernen auf dem Morse-Baum: Jeder Buchstabe ist ein Weg von der Antenne nach außen. Zweisprachig (Deutsch/Englisch), als installierbare Web-App (PWA), die auch offline läuft.
 
-Live: https://morepath.ilianos1.workers.dev
+Live: https://morsepath.ilianos1.workers.dev
 
 Der Name ist ein kleines Rätsel: Im Schriftzug steht statt des S sein Morsezeichen, drei Punkte.
 

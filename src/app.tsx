@@ -89,7 +89,7 @@ export function App() {
 
   // Der Seitentitel folgt der Sprache.
   useEffect(() => {
-    document.title = lang === 'de' ? 'MorePath – Morse lernen, Punkt für Strich' : 'MorePath – learn Morse code, dot by dash';
+    document.title = lang === 'de' ? 'MorsePath – Morse lernen, Punkt für Strich' : 'MorsePath – learn Morse code, dot by dash';
   }, [lang]);
 
   return (

@@ -1,7 +1,7 @@
 {
-  // MorePath: reine Static-Assets-App (kein Worker-Code nötig).
+  // MorsePath: reine Static-Assets-App (kein Worker-Code nötig).
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "morepath",
+  "name": "morsepath",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",

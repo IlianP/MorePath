@@ -84,8 +84,8 @@ const tr = strings({
   resetNo: ['Abbrechen', 'Cancel'],
   resetDone: ['Der Lernstand ist gelöscht.', 'Progress has been reset.'],
   offline: [
-    'MorePath läuft ohne Internet. Alles bleibt auf deinem Gerät.',
-    'MorePath works without internet. Everything stays on your device.',
+    'MorsePath läuft ohne Internet. Alles bleibt auf deinem Gerät.',
+    'MorsePath works without internet. Everything stays on your device.',
   ],
 });
 

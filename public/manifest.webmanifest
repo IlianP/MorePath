@@ -1,6 +1,6 @@
 {
-  "name": "MorePath",
-  "short_name": "MorePath",
+  "name": "MorsePath",
+  "short_name": "MorsePath",
   "description": "Morse lernen auf der Karte des Morse-Baums. Learn Morse code on the map of the Morse tree.",
   "id": "/",
   "start_url": "/",

@@ -5,7 +5,7 @@ import { audio } from './audio';
 import { LESSONS } from './course';
 import type { Lang } from './morse';
 
-const KEY = 'morepath.v1';
+const KEY = 'morsepath.v1';
 /** Gewicht der neuesten Antwort im gleitenden Mittel. */
 export const ALPHA = 0.3;
 
@@ -150,7 +150,7 @@ function storage(): Storage | null {
 function load(): Stored {
   let raw: unknown = null;
   try {
-    const text = storage()?.getItem(KEY);
+    const text = storage()?.getItem(KEY) ?? storage()?.getItem('morepath.v1');
     if (text) raw = JSON.parse(text);
   } catch {
     raw = null;

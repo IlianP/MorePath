@@ -493,8 +493,10 @@ function CompareRow({ label, ch, code, onPlay, tone }: { label: string; ch: stri
   return (
     <div class="ls-cmp-row">
       <span class="ls-cmp-label muted text-s">{label}</span>
-      <span class={`ls-cmp-ch${tone ? ' ' + tone : ''}${ch === null ? ' ls-cmp-none' : ''}`}>{ch ?? tr('noChar')}</span>
-      <CodeMarks code={code} />
+      <span class={`ls-cmp-ch${tone ? ' ' + tone : ''}`} aria-label={ch === null ? tr('noChar') : undefined}>
+        {ch ?? '?'}
+      </span>
+      <CodeMarks code={code} size={code.length > 4 ? 's' : 'm'} />
       {onPlay && ch !== null && <IconButton icon="play" variant="ring" label={tr('playCh', { ch: charName(ch) })} onClick={onPlay} />}
     </div>
   );
@@ -1150,7 +1152,7 @@ function InfoSos({ lang, onDone }: { lang: Lang; onDone: () => void }) {
           </li>
         ))}
       </ol>
-      <div class="ls-fb-actions">
+      <div class="ls-fb-actions ls-fb-actions-lead">
         <button type="button" class={`btn${heard ? '' : ' btn-primary'}`} onClick={play}>
           <Icon name={heard ? 'replay' : 'play'} />
           {tr('sosPlay')}
@@ -1362,6 +1364,16 @@ function Summary({ data, onClose, onNext, onAgain }: { data: SummaryData; onClos
 
 /* ---------- Der Ablauf ---------- */
 
+/** Testschalter (tests/e2e.mjs setzt ihn im localStorage); ohne ihn steht die Lösung nie im DOM. */
+const TEST_HOOKS = (() => {
+  if (import.meta.env.DEV) return true;
+  try {
+    return localStorage.getItem('morsepath.e2e') === '1';
+  } catch {
+    return false;
+  }
+})();
+
 export interface RunnerProps {
   kind: 'lesson' | 'practice';
   /** Bei Lektionen: wird am Ende als abgeschlossen verbucht */
@@ -1520,8 +1532,8 @@ export function LessonRunner(props: RunnerProps) {
     }
   }
 
-  // Nur in der Entwicklung: Kennung des Schritts für automatische Durchläufe.
-  const stepTag = import.meta.env.DEV && item && !summary ? JSON.stringify(item.step) : undefined;
+  // Kennung des Schritts für automatische Durchläufe: in der Entwicklung und wenn der Testschalter gesetzt ist.
+  const stepTag = TEST_HOOKS && item && !summary ? JSON.stringify(item.step) : undefined;
 
   return createPortal(
     <div class="ls" role="dialog" aria-modal="true" aria-label={title}>
@@ -1540,7 +1552,7 @@ export function LessonRunner(props: RunnerProps) {
         </div>
         <span class="ls-title text-s muted">{title}</span>
       </header>
-      <main class="ls-main" data-step={stepTag}>
+      <main class="ls-main" data-step={stepTag} data-step-key={stepTag ? item?.key : undefined}>
         {body}
       </main>
       <div class="sr-only" aria-live="polite" aria-atomic="true">

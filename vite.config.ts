@@ -9,7 +9,7 @@ import { join, relative, sep } from 'node:path';
 function offlineServiceWorker(): Plugin {
   let outDir = 'dist';
   return {
-    name: 'morepath-offline-sw',
+    name: 'morsepath-offline-sw',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
@@ -35,7 +35,7 @@ function offlineServiceWorker(): Plugin {
         .sort();
       const version = hash.digest('hex').slice(0, 12);
       const sw = `// Automatisch erzeugt (vite.config.ts). Nicht von Hand ändern.
-const CACHE = 'morepath-${version}';
+const CACHE = 'morsepath-${version}';
 const FILES = ${JSON.stringify(urls)};
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -43,7 +43,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('morepath-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('morsepath-') || k.startsWith('morepath-')) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -62,11 +62,12 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('/').then((hit) => hit || Response.error())),
+        .catch(() => caches.match('/', { ignoreVary: true }).then((hit) => hit || Response.error())),
     );
     return;
   }
-  event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+  // ignoreVary: Skripte mit crossorigin senden einen Origin-Kopf; ein "Vary: Origin" des Servers darf den Treffer nicht verhindern.
+  event.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req)));
 });
 `;
       writeFileSync(join(outDir, 'sw.js'), sw);
