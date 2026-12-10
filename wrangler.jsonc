@@ -1,0 +1,10 @@
+{
+  // MorePath: reine Static-Assets-App (kein Worker-Code nötig).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "morepath",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

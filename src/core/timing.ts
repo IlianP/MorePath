@@ -1,0 +1,115 @@
+/** Morse-Zeitmaß: Punkt = 1 Einheit, Strich = 3, Pause im Zeichen = 1, zwischen Zeichen = 3, zwischen Wörtern = 7. */
+
+import type { Sym, Token } from './morse';
+
+/** Länge einer Einheit in Sekunden (Normwort PARIS = 50 Einheiten). */
+export function unit(wpm: number): number {
+  return 1.2 / wpm;
+}
+
+export interface Pace {
+  /** Einheit der Zeichen selbst */
+  u: number;
+  letterGap: number;
+  wordGap: number;
+}
+
+/**
+ * Farnsworth-Zeitmaß: Zeichen klingen im Tempo charWpm, die Pausen werden gestreckt,
+ * bis insgesamt effWpm erreicht ist. So prägt sich der Klang ein statt das Abzählen.
+ */
+export function pace(charWpm: number, effWpm: number): Pace {
+  const u = unit(charWpm);
+  if (effWpm >= charWpm) return { u, letterGap: 3 * u, wordGap: 7 * u };
+  const extra = (60 * charWpm - 37.2 * effWpm) / (effWpm * charWpm);
+  return { u, letterGap: (3 * extra) / 19, wordGap: (7 * extra) / 19 };
+}
+
+export interface ToneEvent {
+  /** Index des Zeichens in der Token-Liste */
+  token: number;
+  /** Index des Punkts oder Strichs im Zeichen */
+  index: number;
+  sym: Sym;
+  start: number;
+  dur: number;
+}
+
+export interface CharSpan {
+  token: number;
+  start: number;
+  /** Ende des letzten Tons */
+  end: number;
+}
+
+export interface Timeline {
+  tones: ToneEvent[];
+  chars: CharSpan[];
+  total: number;
+}
+
+export function buildTimeline(tokens: Token[], p: Pace): Timeline {
+  const tones: ToneEvent[] = [];
+  const chars: CharSpan[] = [];
+  let t = 0;
+  let pendingGap = 0;
+  tokens.forEach((tok, token) => {
+    if (tok.space) {
+      if (chars.length) pendingGap = p.wordGap;
+      return;
+    }
+    if (!tok.code) return;
+    t += pendingGap;
+    const start = t;
+    tok.code.split('').forEach((s, index) => {
+      const dur = s === '-' ? 3 * p.u : p.u;
+      tones.push({ token, index, sym: s as Sym, start: t, dur });
+      t += dur + (index < tok.code!.length - 1 ? p.u : 0);
+    });
+    chars.push({ token, start, end: t });
+    pendingGap = p.letterGap;
+  });
+  return { tones, chars, total: t };
+}
+
+export interface KeyTiming {
+  /** Bis zu dieser Dauer zählt ein Tastendruck als Punkt */
+  ditMax: number;
+  /** Nach so viel Stille ist das Zeichen zu Ende */
+  letterGap: number;
+  /** Nach so viel Stille beginnt ein neues Wort */
+  wordGap: number;
+  u: number;
+}
+
+/** Großzügiges Zeitmaß für das eigene Tasten. */
+export function keyTiming(wpm: number): KeyTiming {
+  const u = unit(wpm);
+  return { u, ditMax: 2 * u, letterGap: 4 * u, wordGap: 11 * u };
+}
+
+export function classify(dur: number, ditMax: number): Sym {
+  return dur < ditMax ? '.' : '-';
+}
+
+export interface Mark {
+  start: number;
+  dur: number;
+  sym: Sym;
+}
+
+export interface Rhythm {
+  /** Durchschnittliche Strichlänge geteilt durch durchschnittliche Punktlänge */
+  ratio: number | null;
+  verdict: 'ok' | 'dahShort' | 'dahLong' | 'none';
+}
+
+/** Bewertet das Längenverhältnis von Strichen zu Punkten (ideal 3:1). */
+export function rhythm(marks: Mark[]): Rhythm {
+  const dits = marks.filter((m) => m.sym === '.').map((m) => m.dur);
+  const dahs = marks.filter((m) => m.sym === '-').map((m) => m.dur);
+  if (!dits.length || !dahs.length) return { ratio: null, verdict: 'none' };
+  const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
+  const ratio = avg(dahs) / Math.max(avg(dits), 0.02);
+  return { ratio, verdict: ratio < 2 ? 'dahShort' : ratio > 5.5 ? 'dahLong' : 'ok' };
+}
