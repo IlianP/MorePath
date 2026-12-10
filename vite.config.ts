@@ -53,16 +53,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
+    // Erst das Netz, sonst die App-Hülle aus dem Cache. Der Cache wird nur bei der Installation befüllt,
+    // damit Hülle und Dateien immer zusammenpassen.
+    const shell = () => caches.match('/', { ignoreVary: true });
     event.respondWith(
       fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put('/', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('/', { ignoreVary: true }).then((hit) => hit || Response.error())),
+        .then((res) => (res.status >= 500 ? shell().then((hit) => hit || res) : res))
+        .catch(() => shell().then((hit) => hit || Response.error())),
     );
     return;
   }

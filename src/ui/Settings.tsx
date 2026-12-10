@@ -1,3 +1,4 @@
+import { keyTiming } from '../core/timing';
 /** Einstellungen als Blatt: Sprache, Ton, Tempo, Taste, Hilfen, Lernstand. */
 
 import { signal } from '@preact/signals';
@@ -40,18 +41,19 @@ const tr = strings({
     'Eine Taste für Punkte, eine für Striche. Die Länge stimmt dann von selbst.',
     'One button for dots, one for dashes. The lengths take care of themselves.',
   ],
-  keySpeed: ['Tempo beim Tasten', 'Keying speed'],
+  keySpeed: ['Bedenkzeit beim Tasten', 'Thinking time when keying'],
   keySpeedHint: [
-    'Ein Punkt dauert bei dir {dit} Sekunden, ein Strich {dah}. Langsamer lässt dir mehr Zeit.',
-    'Your dot lasts {dit} seconds and your dash {dah}. Slower gives you more time.',
+    'Punkt und Strich tastest du so lang, wie du sie hörst: Punkt {dit} s, Strich {dah} s, ab {lim} s zählt es als Strich. Nach {gap} s Stille ist dein Zeichen fertig. Weiter links lässt dir mehr Zeit.',
+    'Key dots and dashes as long as you hear them: dot {dit} s, dash {dah} s, anything from {lim} s counts as a dash. After {gap} s of silence your character is done. Further left gives you more time.',
   ],
   aids: ['Hilfen', 'Aids'],
   vibrate: ['Vibration', 'Vibration'],
   vibrateHint: ['Das Telefon vibriert im Takt der Töne.', 'The phone vibrates in time with the tones.'],
   mnemonics: ['Merkwörter', 'Mnemonics'],
+  pct: ['{p} %', '{p}%'],
   mnemonicsHint: [
-    'Zu jedem Zeichen ein Wort, dessen Silben dem Rhythmus folgen.',
-    'A word for each character whose syllables follow its rhythm.',
+    'Zu jedem Zeichen ein Wort, dessen Silben dem Rhythmus folgen: Silben mit O sind Striche, alle anderen Punkte.',
+    'A word for each character whose syllables follow its rhythm: capitalised syllables are dashes, the others dots.',
   ],
   timing: ['Das Zeitmaß', 'How timing works'],
   timingIntro: [
@@ -140,7 +142,7 @@ function Body() {
     player.play(SAMPLE);
   };
   const wpm = (v: number) => tr('wpm', { n: v });
-  const u = 1.2 / s.keyWpm;
+  const kt = keyTiming(s.charWpm, s.keyWpm);
 
   return (
     <div class="sh-set">
@@ -177,7 +179,7 @@ function Body() {
           min={0}
           max={100}
           step={5}
-          format={(v) => `${v} %`}
+          format={(v) => tr('pct', { p: v })}
           onChange={(v) => setSetting('volume', v / 100)}
         />
       </section>
@@ -224,7 +226,7 @@ function Body() {
           max={20}
           format={wpm}
           onChange={(v) => setSetting('keyWpm', v)}
-          hint={tr('keySpeedHint', { dit: num(u, 2), dah: num(3 * u, 2) })}
+          hint={tr('keySpeedHint', { dit: num(kt.u, 2), dah: num(3 * kt.u, 2), lim: num(kt.ditMax, 2), gap: num(kt.letterGap, 1) })}
         />
       </section>
 

@@ -111,7 +111,11 @@
   height: 36px;
 }
 
+/* Feste Höhe wie die Abzeichen: Der Abstand zur Erklärzeile bleibt gleich, auch wenn der Titel unter die Abzeichen umbricht. */
 .co-name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
   font-size: 1.1875rem;
 }
 

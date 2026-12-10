@@ -78,6 +78,12 @@
   min-height: 36px;
 }
 
+/* Leer nimmt die Zeile keinen Platz ein (auch nicht den Abstand der Spalte). */
+.pr-detail:empty {
+  min-height: 0;
+  margin-top: calc(var(--s2) * -1);
+}
+
 .pr-detail-ch {
   font-family: var(--font-display);
   font-weight: 800;

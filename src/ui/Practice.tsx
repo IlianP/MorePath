@@ -1,4 +1,4 @@
-/** Freies Üben: Richtung, Umfang und Zeichenvorrat wählen; darunter der eigene Stand. */
+/** Freies Üben: Richtung, Einheit und Zeichenvorrat wählen; darunter der eigene Stand. */
 
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
@@ -20,7 +20,7 @@ const tr = strings({
   dir: ['Richtung', 'Direction'],
   rx: ['Hören', 'Listen'],
   tx: ['Senden', 'Send'],
-  unit: ['Umfang', 'Scope'],
+  unit: ['Einheit', 'Unit'],
   char: ['Zeichen', 'Characters'],
   word: ['Wörter', 'Words'],
   pool: ['Zeichenvorrat', 'Character set'],

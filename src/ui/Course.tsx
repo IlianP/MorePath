@@ -12,12 +12,12 @@ import { CharBadge, LessonRunner, Stars } from './Lesson';
 const tr = strings({
   title: ['Kurs', 'Course'],
   lead: [
-    'Von der Antenne nach außen, immer zwei Zeichen auf einmal. Jede Lektion dauert drei bis vier Minuten.',
-    'From the antenna outwards, two characters at a time. Each lesson takes three to four minutes.',
+    'Von der Antenne nach außen, meist zwei Zeichen auf einmal. Jede Lektion dauert drei bis vier Minuten.',
+    'From the antenna outwards, usually two characters at a time. Each lesson takes three to four minutes.',
   ],
   count: ['{k} von {n} Lektionen abgeschlossen', '{k} of {n} lessons completed'],
   allDone: [
-    'Alle Lektionen abgeschlossen. Unter «Üben» bleibst du in Form.',
+    'Alle Lektionen abgeschlossen. Unter „Üben“ bleibst du in Form.',
     'All lessons completed. Head to Practice to stay sharp.',
   ],
   start: ['Starten', 'Start'],

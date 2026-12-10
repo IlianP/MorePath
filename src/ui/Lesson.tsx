@@ -60,6 +60,7 @@ const tr = strings({
   wordWas: ['Gespielt wurde {word}', 'The word was {word}'],
   wordRight: ['Richtig, {word}', 'Correct, {word}'],
   lettersRight: ['{k} von {n} Zeichen stimmen.', '{k} of {n} characters are right.'],
+  lettersRight1: ['1 von {n} Zeichen stimmt.', '1 of {n} characters is right.'],
   diffFirst: [
     '{a} beginnt mit einem {sa}, {b} mit einem {sb}.',
     '{a} starts with a {sa}, {b} with a {sb}.',
@@ -88,7 +89,7 @@ const tr = strings({
   sendWord: ['Sende das Wort', 'Send the word'],
   hintOn: ['Weg zeigen', 'Show the route'],
   hintOff: ['Weg ausblenden', 'Hide the route'],
-  wanted: ['Gesucht', 'Wanted'],
+  wanted: ['Gesucht', 'Target'],
   sent: ['Gesendet', 'Sent'],
   noChar: ['kein Zeichen', 'no character'],
   retry: ['Nochmal', 'Try again'],
@@ -142,7 +143,25 @@ const tr = strings({
   keyOnce: ['Taste {ch} einmal. Der Weg ist auf der Karte markiert.', 'Key {ch} once. The route is marked on the map.'],
   introSlip: ['Das war {sent}. Schau auf den markierten Weg und versuch es nochmal.', 'That was {sent}. Look at the marked route and try again.'],
   introSlipNone: ['Das war kein Zeichen. Schau auf den markierten Weg und versuch es nochmal.', 'That was not a character. Look at the marked route and try again.'],
-  mnemonic: ['Merkwort', 'Memory word'],
+  mnemonic: ['Merkwort', 'Mnemonic'],
+  mnRule: ['Silben mit O sind Striche, alle anderen Punkte.', 'Capitalised syllables are dashes, the others dots.'],
+  keyOnceVia: [
+    'Taste {ch} einmal. Die Karte zeigt den Weg bis {via}. Danach noch: {rest}.',
+    'Key {ch} once. The map shows the route as far as {via}. After that: {rest}.',
+  ],
+  keyOnceFar: [
+    'Taste {ch} einmal. Die Karte zeigt die ersten vier Schritte. Danach noch: {rest}.',
+    'Key {ch} once. The map shows the first four steps. After that: {rest}.',
+  ],
+  rest1Dit: ['ein Punkt', 'one more dot'],
+  rest1Dah: ['ein Strich', 'one more dash'],
+  restAnd: ['{a} und {b}', '{a} and {b}'],
+  skip: ['Überspringen', 'Skip'],
+  periodIn: ['das Satzzeichen Punkt', 'the full stop'],
+  commaIn: ['das Komma', 'the comma'],
+  questionIn: ['das Fragezeichen', 'the question mark'],
+  pct: ['{p} %', '{p}%'],
+  introSay: ['Neues Zeichen: {ch}', 'New character: {ch}'],
 
   // Grundlagen
   sosTitle: ['Ein Morsewort kennst du schon', 'You already know one Morse word'],
@@ -168,8 +187,8 @@ const tr = strings({
   open: ['offen', 'to do'],
   routeTitle: ['Jedes Zeichen ist ein Weg', 'Every character is a route'],
   routeText: [
-    'Alle Wege beginnen an der Antenne in der Mitte. Erster Ton: Punkt nach links, Strich nach rechts. Jeder weitere: Punkt nach oben, Strich nach unten.',
-    'Every route starts at the antenna in the centre. First tone: dot goes left, dash goes right. Each one after that: dot goes up, dash goes down.',
+    'Alle Wege beginnen an der Antenne in der Mitte. Erster Schritt: Punkt nach links, Strich nach rechts. Jeder weitere Schritt: Punkt nach oben, Strich nach unten.',
+    'Every route starts at the antenna in the centre. First symbol: dot goes left, dash goes right. Each symbol after that: dot goes up, dash goes down.',
   ],
   tapCh: ['Tippe {ch} an', 'Tap {ch}'],
   tapChWhy: ['{ch}: {why}', '{ch}: {why}'],
@@ -186,7 +205,7 @@ const tr = strings({
   ],
   gapE: ['Sende E: einmal kurz, dann warten', 'Send E: one short tap, then wait'],
   gapT: ['Sende T: einmal lang, dann warten', 'Send T: one long press, then wait'],
-  gapSlip: ['Das wurde {sent}. Zwischen zwei Tönen ohne Pause entsteht ein anderes Zeichen.', 'That became {sent}. Two tones without a pause make a different character.'],
+  gapSlip: ['Das wurde {sent}. Zwei Töne ohne Pause dazwischen ergeben ein anderes Zeichen.', 'That became {sent}. Two tones without a pause make a different character.'],
   gapSlipNone: ['Das war kein Zeichen. Probier es in Ruhe noch einmal.', 'That was not a character. Take your time and try again.'],
   gapDone: ['Genau so. Die Pause gehört zum Zeichen.', 'Exactly. The pause is part of the character.'],
 
@@ -296,8 +315,8 @@ export function ConfusionList({ pairs, player }: { pairs: { a: string; b: string
         player.play([tok(ch)]);
       }}
     >
-      <Icon name="play" />
-      <span class="ls-conf-ch">{ch}</span>
+      <Icon name="play" class="ls-conf-icon" />
+      <span class={`ls-conf-ch${isPunct(ch) ? ' ls-keycap ls-keycap-s' : ''}`}>{ch}</span>
       <CodeMarks code={CODE[ch] ?? ''} size="s" />
     </button>
   );
@@ -314,9 +333,44 @@ export function ConfusionList({ pairs, player }: { pairs: { a: string; b: string
   );
 }
 
-/** Aussprechbarer Name für Satzzeichen (für Screenreader). */
-function charName(ch: string): string {
+/** Name eines Satzzeichens, wie er neben dem Zeichen steht und vorgelesen wird; Buchstaben und Ziffern bleiben, wie sie sind. */
+export function charName(ch: string): string {
   return ch === '.' ? tr('period') : ch === ',' ? tr('comma') : ch === '?' ? tr('question') : ch;
+}
+
+const isPunct = (ch: string) => ch === '.' || ch === ',' || ch === '?';
+
+/** Dasselbe für den Fließtext: „das Komma“ statt eines nackten Beistrichs. */
+function charIn(ch: string): string {
+  return ch === '.' ? tr('periodIn') : ch === ',' ? tr('commaIn') : ch === '?' ? tr('questionIn') : ch;
+}
+
+/** Satzanfänge groß, falls ein eingesetzter Name („das Komma“) am Anfang steht. */
+function sc(text: string): string {
+  return text.replace(/(^|\. )(\p{Ll})/gu, (_, lead: string, c: string) => lead + c.toLocaleUpperCase());
+}
+
+/** Großes Zeichen der Aufgabe. Satzzeichen stehen in einem Kästchen mit ihrem Namen, sonst gingen sie unter. */
+function Glyph({ ch, class: cls }: { ch: string; class?: string }) {
+  if (!isPunct(ch)) return <span class={`glyph ls-glyph${cls ? ' ' + cls : ''}`}>{ch}</span>;
+  return (
+    <span class="ls-cap">
+      <span class={`glyph ls-glyph ls-keycap${cls ? ' ' + cls : ''}`} aria-hidden="true">
+        {ch}
+      </span>
+      <span class="ls-cap-name">{charName(ch)}</span>
+    </span>
+  );
+}
+
+/** Platzhalter für „das war kein Zeichen“: ein durchgestrichenes Kästchen, nie ein Fragezeichen. */
+function NoChar() {
+  return (
+    <svg class="ls-nochar" viewBox="0 0 24 24" role="img" aria-label={tr('noChar')}>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M6.5 17.5l11-11" />
+    </svg>
+  );
 }
 
 function Mnemonic({ ch, lang }: { ch: string; lang: Lang }) {
@@ -340,7 +394,39 @@ function Mnemonic({ ch, lang }: { ch: string; lang: Lang }) {
 /** Ansagen für Screenreader; der Bereich dazu liegt im Rahmen des Ablaufs. */
 const liveText = signal('');
 function announce(text: string) {
-  liveText.value = text;
+  // Derselbe Text zweimal hintereinander würde nicht noch einmal vorgelesen; ein geschütztes Leerzeichen macht ihn neu.
+  liveText.value = text === liveText.value ? text + '\u00a0' : text;
+}
+
+/** Sagt die Aufgabe eines neuen Schritts an; der Fokus bleibt, wo er ist. */
+function useSay(text: string) {
+  useEffect(() => {
+    announce(text);
+  }, []);
+}
+
+/** Solange die Rückfrage „Jetzt aufhören?“ offen ist, ruht die Taste. */
+const paused = signal(false);
+
+/**
+ * Schutz vor dem Tippen ins Leere: Erscheint eine Rückmeldung dort, wo eben noch die Taste lag,
+ * nehmen ihre Schaltflächen kurz nichts an. Sonst träfe der nächste Tastendruck „Weiter“.
+ */
+function useGuard(active: boolean, ms = 750): boolean {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setArmed(false);
+      return;
+    }
+    const id = window.setTimeout(() => setArmed(true), ms);
+    return () => window.clearTimeout(id);
+  }, [active, ms]);
+  return active && armed;
+}
+
+function lettersRight(k: number, n: number): string {
+  return k === 1 ? tr('lettersRight1', { n }) : tr('lettersRight', { k, n });
 }
 
 /** Zeitgeber, die mit dem Schritt verschwinden. */
@@ -398,10 +484,11 @@ function diffNote(a: string, b: string): string | null {
   if (i === ca.length || i === cb.length) {
     const [long, short, cl, cs] = ca.length > cb.length ? [a, b, ca, cb] : [b, a, cb, ca];
     const n = cl.length - cs.length;
-    return n === 1 ? tr('diffLonger1', { long, short, s: symName(cl[cl.length - 1]) }) : tr('diffLonger', { long, short, n });
+    const v = { long: charIn(long), short: charIn(short) };
+    return sc(n === 1 ? tr('diffLonger1', { ...v, s: symName(cl[cl.length - 1]) }) : tr('diffLonger', { ...v, n }));
   }
-  const vars = { a, b, sa: symName(ca[i]), sb: symName(cb[i]), i };
-  return i === 0 ? tr('diffFirst', vars) : i === 1 ? tr('diffAt1', vars) : tr('diffAt', vars);
+  const vars = { a: charIn(a), b: charIn(b), sa: symName(ca[i]), sb: symName(cb[i]), i };
+  return sc(i === 0 ? tr('diffFirst', vars) : i === 1 ? tr('diffAt1', vars) : tr('diffAt', vars));
 }
 
 /** Der eine konkrete Hinweis nach einem falsch gesendeten Zeichen. */
@@ -427,10 +514,11 @@ function txTip(ch: string, seq: string, marks: Mark[], timing: KeyTiming, straig
   }
   if (seq.length > code.length && seq.startsWith(code)) {
     const k = seq.length - code.length;
-    if (k === 1) return code.length === 1 ? tr('tipTooMany1One', { ch }) : tr('tipTooMany1', { ch, n: code.length });
-    return tr('tipTooMany', { k, ch, n: code.length });
+    const name = charIn(ch);
+    if (k === 1) return sc(code.length === 1 ? tr('tipTooMany1One', { ch: name }) : tr('tipTooMany1', { ch: name, n: code.length }));
+    return sc(tr('tipTooMany', { k, ch: name, n: code.length }));
   }
-  return tr('tipCount', { k: seq.length, ch, n: code.length, didah: didah(code) });
+  return sc(tr('tipCount', { k: seq.length, ch: charIn(ch), n: code.length, didah: didah(code) }));
 }
 
 function ratioTip(marks: Mark[]): string | null {
@@ -448,10 +536,11 @@ function sentName(seq: string, lang: Lang): string | null {
 
 /* ---------- Rahmen eines Schritts ---------- */
 
-function Frame({ prompt, board, children }: { prompt: ComponentChildren; board: ComponentChildren; children?: ComponentChildren }) {
+/** dupPrompt: Die Rückmeldung darunter nennt das Zeichen selbst; auf niedrigen Bildschirmen weicht die Aufgabe dann der Karte. */
+function Frame({ prompt, board, children, dupPrompt }: { prompt: ComponentChildren; board: ComponentChildren; children?: ComponentChildren; dupPrompt?: boolean }) {
   return (
     <div class="ls-step">
-      <div class="ls-prompt">{prompt}</div>
+      <div class={`ls-prompt${dupPrompt ? ' ls-prompt-dup' : ''}`}>{prompt}</div>
       <div class="ls-board">
         <div class="ls-board-in">{board}</div>
       </div>
@@ -492,11 +581,24 @@ function Verdict({ ok, children }: { ok: boolean; children: ComponentChildren })
 function CompareRow({ label, ch, code, onPlay, tone }: { label: string; ch: string | null; code: string; onPlay?: () => void; tone?: 'ok' | 'bad' }) {
   return (
     <div class="ls-cmp-row">
-      <span class="ls-cmp-label muted text-s">{label}</span>
-      <span class={`ls-cmp-ch${tone ? ' ' + tone : ''}`} aria-label={ch === null ? tr('noChar') : undefined}>
-        {ch ?? '?'}
+      <span class="ls-cmp-label muted text-s">
+        {label}
+        {(ch === null || isPunct(ch)) && <span class="ls-cmp-name">{ch === null ? tr('noChar') : charName(ch)}</span>}
       </span>
-      <CodeMarks code={code} size={code.length > 4 ? 's' : 'm'} />
+      {ch === null ? (
+        <span class="ls-cmp-ch">
+          <NoChar />
+        </span>
+      ) : (
+        <span class={`ls-cmp-ch${isPunct(ch) ? ' ls-keycap ls-keycap-s' : ''}${ch.length > 1 ? ' ls-cmp-ch-s' : ''}${tone ? ' ' + tone : ''}`} aria-hidden={isPunct(ch) ? 'true' : undefined}>
+          {ch}
+        </span>
+      )}
+      <CodeMarks
+        code={code}
+        size={(ch !== null && ch.length > 1) || code.length >= 4 ? 's' : 'm'}
+        class={`ls-cmp-marks${code.length > 4 ? ' ls-cmp-marks-xs' : ''}`}
+      />
       {onPlay && ch !== null && <IconButton icon="play" variant="ring" label={tr('playCh', { ch: charName(ch) })} onClick={onPlay} />}
     </div>
   );
@@ -504,7 +606,7 @@ function CompareRow({ label, ch, code, onPlay, tone }: { label: string; ch: stri
 
 interface StepResult {
   ok: boolean;
-  /** Zählt für die Quote «auf Anhieb richtig» (nicht bei Hilfe oder Erklärseiten) */
+  /** Zählt für die Quote „auf Anhieb richtig“ (nicht bei Hilfe oder Erklärseiten) */
   counted?: boolean;
   /** Verwechslungen dieses Schritts: [gespielt, gewählt] */
   pairs?: [string, string][];
@@ -529,9 +631,15 @@ function RxChar({ step, lang, pool, onDone }: DrillProps) {
   const poolSet = useMemo(() => new Set(pool), [pool]);
   const tiles = useMemo(() => pool.filter((c) => !isLetter(c)), [pool]);
   const contRef = useFocusWhen<HTMLButtonElement>(phase === 'wrong');
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  useSay(tr('rxAsk'));
 
   useEffect(() => {
-    later(450, () => player.play([tok(ch)]));
+    // Wer schon geantwortet hat, bekommt den Ton nicht mehr nachgeliefert.
+    later(450, () => {
+      if (phaseRef.current === 'ask') player.play([tok(ch)]);
+    });
   }, []);
 
   const answer = (c: string) => {
@@ -562,7 +670,7 @@ function RxChar({ step, lang, pool, onDone }: DrillProps) {
           <div class="ls-ask">
             <span class="ls-answer ok">
               <Icon name="check" />
-              <span class="ls-answer-ch">{ch}</span>
+              {isPunct(ch) ? <Glyph ch={ch} class="ok" /> : <span class="ls-answer-ch">{ch}</span>}
             </span>
             <CodeMarks code={code} size="l" />
           </div>
@@ -631,9 +739,14 @@ function RxWord({ step, lang, pool, onDone }: DrillProps) {
   const poolSet = useMemo(() => new Set(pool), [pool]);
   const tiles = useMemo(() => pool.filter((c) => !isLetter(c)), [pool]);
   const contRef = useFocusWhen<HTMLButtonElement>(phase === 'wrong');
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  useSay(tr('rxWordAsk'));
 
   useEffect(() => {
-    later(450, () => player.play(tokens));
+    later(450, () => {
+      if (phaseRef.current === 'ask') player.play(tokens);
+    });
   }, []);
 
   const check = (answer: string[]) => {
@@ -652,7 +765,7 @@ function RxWord({ step, lang, pool, onDone }: DrillProps) {
       later(1000, () => onDone({ ok: true, counted: true }));
     } else {
       setPhase('wrong');
-      announce(`${tr('notQuite')}. ${tr('wordWas', { word: step.text })}. ${tr('lettersRight', { k: right, n: chars.length })}`);
+      announce(`${tr('notQuite')}. ${tr('wordWas', { word: step.text })}. ${lettersRight(right, chars.length)}`);
     }
     return pairs;
   };
@@ -689,7 +802,7 @@ function RxWord({ step, lang, pool, onDone }: DrillProps) {
           <div class="ls-ask-text">
             <h2 class={`ls-q${phase === 'ask' ? '' : ' sr-only'}`}>{tr('rxWordAsk')}</h2>
             {phase === 'ok' && <Verdict ok>{tr('right')}</Verdict>}
-            {phase === 'wrong' && <Verdict ok={false}>{tr('lettersRight', { k: right, n: chars.length })}</Verdict>}
+            {phase === 'wrong' && <Verdict ok={false}>{lettersRight(right, chars.length)}</Verdict>}
             <ol class="ls-slots">
               {chars.map((c, i) => {
                 const val = entered[i];
@@ -773,8 +886,9 @@ function TxChar({ step, lang, onDone }: DrillProps) {
 
   const result = (): StepResult => ({ ok: !failed.current, counted: !assisted.current });
 
+  useSay(`${tr('send')} ${charName(ch)}`);
   const keyer = useKeyer({
-    enabled: phase === 'key',
+    enabled: phase === 'key' && !paused.value,
     onLetter: (seq, marks) => {
       const ok = seq === code;
       if (first.current) {
@@ -799,6 +913,7 @@ function TxChar({ step, lang, onDone }: DrillProps) {
   const straight = keyer.mode === 'straight';
   const retryRef = useFocusWhen<HTMLButtonElement>(phase === 'wrong');
   const contRef = useFocusWhen<HTMLButtonElement>(phase === 'ok' && !!okTip);
+  const armed = useGuard(phase === 'wrong' || (phase === 'ok' && !!okTip));
 
   const toggleHint = () => {
     if (!hint && first.current) assisted.current = true;
@@ -807,11 +922,12 @@ function TxChar({ step, lang, onDone }: DrillProps) {
 
   return (
     <Frame
+      dupPrompt={phase === 'wrong'}
       prompt={
         <div class="ls-send">
           <div class="ls-send-main">
             <span class="ls-send-label muted">{tr('send')}</span>
-            <span class={`glyph ls-glyph${phase === 'ok' ? ' ok' : ''}`}>{ch}</span>
+            <Glyph ch={ch} class={phase === 'ok' ? 'ok' : undefined} />
             {phase === 'ok' && <Icon name="check" class="ls-send-check ok" />}
             {(hint || phase === 'ok') && <CodeMarks code={code} size="l" />}
           </div>
@@ -841,20 +957,33 @@ function TxChar({ step, lang, onDone }: DrillProps) {
         <div class="ls-fb">
           <Verdict ok>{tr('txOk')}</Verdict>
           <p class="ls-tip">{okTip}</p>
-          <button ref={contRef} type="button" class="btn btn-primary btn-block" onClick={() => onDone(result())}>
+          <button
+            ref={contRef}
+            type="button"
+            class={`btn btn-primary btn-block${armed ? '' : ' ls-wait'}`}
+            onClick={() => {
+              if (armed) onDone(result());
+            }}
+          >
             {tr('next')}
           </button>
         </div>
       )}
       {phase === 'wrong' && miss && (
-        <div class="ls-fb">
+        <div class="ls-fb ls-fb-tx">
           <Verdict ok={false}>{tr('notQuite')}</Verdict>
           <CompareRow label={tr('wanted')} ch={ch} code={code} tone="ok" onPlay={() => player.play([tok(ch)], { keepLit: true })} />
           <CompareRow label={tr('sent')} ch={sentName(miss.seq, lang)} code={miss.seq} tone="bad" />
           {straight && <RhythmStrip ideal={code} marks={miss.marks} class="ls-rhythm" />}
           <p class="ls-tip">{txTip(ch, miss.seq, miss.marks, keyer.timing, straight)}</p>
-          <div class="ls-fb-actions">
-            <button type="button" class="btn" onClick={() => onDone(result())}>
+          <div class={`ls-fb-actions${armed ? '' : ' ls-wait'}`}>
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                if (armed) onDone(result());
+              }}
+            >
               {tr('next')}
             </button>
             <button
@@ -862,6 +991,7 @@ function TxChar({ step, lang, onDone }: DrillProps) {
               type="button"
               class="btn btn-primary"
               onClick={() => {
+                if (!armed) return;
                 player.stop();
                 keyer.reset();
                 setMiss(null);
@@ -874,6 +1004,32 @@ function TxChar({ step, lang, onDone }: DrillProps) {
         </div>
       )}
     </Frame>
+  );
+}
+
+/**
+ * Ab dem dritten Fehlversuch am selben Zeichen: ein Tipp, ein Ausweg und der Rhythmus im Vergleich.
+ * Der Vergleich nimmt den Platz des Papierstreifens ein, damit die Taste im Blick bleibt.
+ */
+const STUCK_AFTER = 3;
+
+function Stuck({ ch, miss, keyer, onSkip }: { ch: string; miss: Miss; keyer: { mode: 'straight' | 'paddles'; timing: KeyTiming }; onSkip: () => void }) {
+  const straight = keyer.mode === 'straight';
+  const armed = useGuard(true);
+  return (
+    <div class="ls-help">
+      <p class="ls-tip">{txTip(ch, miss.seq, miss.marks, keyer.timing, straight)}</p>
+      <button
+        type="button"
+        class={`btn btn-quiet ls-help-skip${armed ? '' : ' ls-wait'}`}
+        onClick={() => {
+          if (armed) onSkip();
+        }}
+      >
+        {tr('skip')}
+      </button>
+      {straight && <RhythmStrip ideal={CODE[ch] ?? ''} marks={miss.marks} />}
+    </div>
   );
 }
 
@@ -894,9 +1050,29 @@ function TxWord({ step, lang, onDone }: DrillProps) {
   const target = chars[Math.min(pos, chars.length - 1)];
   const code = CODE[target] ?? '';
 
+  const [misses, setMisses] = useState(0);
+  const [miss, setMiss] = useState<Miss | null>(null);
+  useSay(`${tr('sendWord')}: ${step.text}`);
+
+  /** Weiter zum nächsten Zeichen, nach einem Treffer oder wenn eines übersprungen wird. */
+  const advance = () => {
+    setSlip(null);
+    setHint(false);
+    setMisses(0);
+    setMiss(null);
+    if (pos + 1 >= chars.length) {
+      setPos(pos + 1);
+      setDone(true);
+      announce(tr('wordDone', { word: step.text }));
+      later(1000, () => onDone({ ok: !failed.current, counted: !assisted.current }));
+    } else {
+      setPos(pos + 1);
+    }
+  };
+
   const keyer = useKeyer({
-    enabled: !done,
-    onLetter: (seq) => {
+    enabled: !done && !paused.value,
+    onLetter: (seq, marks) => {
       const ok = seq === code;
       // Nur der erste Versuch je Buchstabe zählt; mit eingeblendetem Weg gar nicht.
       if (firstAt.current === pos) {
@@ -906,23 +1082,18 @@ function TxWord({ step, lang, onDone }: DrillProps) {
       }
       if (!ok) {
         const sent = sentName(seq, lang);
-        const text = sent ? tr('wordSlip', { sent: charName(sent), ch: charName(target) }) : tr('wordSlipNone', { ch: charName(target) });
+        const text = sc(sent ? tr('wordSlip', { sent: charIn(sent), ch: charIn(target) }) : tr('wordSlipNone', { ch: charIn(target) }));
         setSlip(text);
+        setMiss({ seq, marks });
+        setMisses(misses + 1);
         announce(text);
         return;
       }
-      setSlip(null);
-      setHint(false);
-      if (pos + 1 >= chars.length) {
-        setPos(pos + 1);
-        setDone(true);
-        announce(tr('wordDone', { word: step.text }));
-        later(1000, () => onDone({ ok: !failed.current, counted: !assisted.current }));
-      } else {
-        setPos(pos + 1);
-      }
+      advance();
     },
   });
+
+  const stuck = !done && !!miss && misses >= STUCK_AFTER;
 
   const toggleHint = () => {
     if (!hint) {
@@ -970,17 +1141,32 @@ function TxWord({ step, lang, onDone }: DrillProps) {
         />
       }
     >
-      <p class={`ls-slip${slip ? ' bad' : ''}`}>
-        {slip ? (
-          <>
-            <Icon name="cross" />
-            <span>{slip}</span>
-          </>
-        ) : (
-          <span class="muted text-s">{done ? '' : tr('letterOf', { i: pos + 1, n: chars.length, ch: target })}</span>
-        )}
-      </p>
-      <Tape keyer={keyer} live class="ls-tape" />
+      {!stuck && (
+        <p class={`ls-slip${slip ? ' bad' : ''}`}>
+          {slip ? (
+            <>
+              <Icon name="cross" />
+              <span>{slip}</span>
+            </>
+          ) : (
+            <span class="muted text-s">{done ? '' : tr('letterOf', { i: pos + 1, n: chars.length, ch: charName(target) })}</span>
+          )}
+        </p>
+      )}
+      {stuck && miss && (
+        <Stuck
+          key={misses}
+          ch={target}
+          miss={miss}
+          keyer={keyer}
+          onSkip={() => {
+            failed.current = true;
+            keyer.reset();
+            advance();
+          }}
+        />
+      )}
+      {!(stuck && keyer.mode === 'straight') && <Tape keyer={keyer} live class="ls-tape" />}
       <MorseKey keyer={keyer} class="ls-key" />
     </Frame>
   );
@@ -994,29 +1180,52 @@ function Intro({ ch, lang, onDone }: { ch: string; lang: Lang; onDone: (r: StepR
   const later = useLater();
   const [phase, setPhase] = useState<'listen' | 'key' | 'ok'>('listen');
   const [slip, setSlip] = useState<string | null>(null);
+  const [misses, setMisses] = useState(0);
+  const [miss, setMiss] = useState<Miss | null>(null);
   const turnRef = useRef<HTMLButtonElement>(null);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  useSay(tr('introSay', { ch: charName(ch) }));
 
   useEffect(() => {
-    later(500, () => player.play([tok(ch)], { keepLit: true }));
+    // Wer sofort „Jetzt du“ wählt, tastet ohne nachgereichten Ton.
+    later(500, () => {
+      if (phaseRef.current === 'listen') player.play([tok(ch)], { keepLit: true });
+    });
     turnRef.current?.focus({ preventScroll: true });
   }, []);
 
   const keyer = useKeyer({
-    enabled: phase === 'key',
-    onLetter: (seq) => {
+    enabled: phase === 'key' && !paused.value,
+    onLetter: (seq, marks) => {
       if (seq === code) {
         setSlip(null);
+        setMiss(null);
         setPhase('ok');
         announce(tr('right'));
         later(900, () => onDone({ ok: true }));
         return;
       }
       const sent = sentName(seq, lang);
-      const text = sent ? tr('introSlip', { sent: charName(sent) }) : tr('introSlipNone');
+      const text = sc(sent ? tr('introSlip', { sent: charIn(sent) }) : tr('introSlipNone'));
       setSlip(text);
+      setMiss({ seq, marks });
+      setMisses(misses + 1);
       announce(text);
     },
   });
+
+  const stuck = phase === 'key' && !!miss && misses >= STUCK_AFTER;
+
+  // Zeichen jenseits des vierten Rings (Ziffern, Satzzeichen): Die Karte reicht nur bis dorthin.
+  let task = tr('keyOnce', { ch: charIn(ch) });
+  if (code.length > 4) {
+    const via = decode(code.slice(0, 4), lang);
+    const tail = code.slice(4);
+    const rest =
+      tail.length === 1 ? tr(tail === '-' ? 'rest1Dah' : 'rest1Dit') : tr('restAnd', { a: symName(tail[0]), b: symName(tail[1]) });
+    task = via ? tr('keyOnceVia', { ch: charIn(ch), via, rest }) : tr('keyOnceFar', { ch: charIn(ch), rest });
+  }
 
   return (
     <Frame
@@ -1024,12 +1233,13 @@ function Intro({ ch, lang, onDone }: { ch: string; lang: Lang; onDone: (r: StepR
         <div class="ls-intro">
           <div class="ls-intro-glyph">
             <span class="ls-new text-s">{tr('newChar')}</span>
-            <span class={`glyph ls-glyph${phase === 'ok' ? ' ok' : ''}`}>{ch}</span>
+            <Glyph ch={ch} class={phase === 'ok' ? 'ok' : undefined} />
           </div>
           <div class="ls-intro-info">
-            <CodeMarks code={code} size="l" active={player.playing && player.symbol >= 0 ? player.symbol : undefined} />
+            <CodeMarks code={code} size={code.length > 5 ? 'm' : 'l'} active={player.playing && player.symbol >= 0 ? player.symbol : undefined} />
             <span class="ls-didah">{didah(code)}</span>
             {settings.value.mnemonics && <Mnemonic ch={ch} lang={lang} />}
+            {settings.value.mnemonics && (ch === 'E' || ch === 'T') && <span class="ls-mn-rule muted text-s">{tr('mnRule')}</span>}
           </div>
         </div>
       }
@@ -1075,6 +1285,9 @@ function Intro({ ch, lang, onDone }: { ch: string; lang: Lang; onDone: (r: StepR
         </div>
       ) : (
         <>
+          {stuck && miss ? (
+            <Stuck key={misses} ch={ch} miss={miss} keyer={keyer} onSkip={() => onDone({ ok: false })} />
+          ) : (
           <p class={`ls-slip${slip ? ' bad' : phase === 'ok' ? ' ok' : ''}`}>
             {slip ? (
               <>
@@ -1087,10 +1300,11 @@ function Intro({ ch, lang, onDone }: { ch: string; lang: Lang; onDone: (r: StepR
                 <span>{tr('right')}</span>
               </>
             ) : (
-              <span>{tr('keyOnce', { ch })}</span>
+              <span>{task}</span>
             )}
           </p>
-          <Tape keyer={keyer} live class="ls-tape" />
+          )}
+          {!(stuck && keyer.mode === 'straight') && <Tape keyer={keyer} live class="ls-tape" />}
           <MorseKey keyer={keyer} class="ls-key" />
         </>
       )}
@@ -1113,6 +1327,7 @@ function Task({ done, children }: { done: boolean; children: ComponentChildren }
 }
 
 function InfoHead({ title, text }: { title: string; text: string }) {
+  useSay(`${title}. ${text}`);
   return (
     <div class="ls-info">
       <h2 class="ls-info-title">{title}</h2>
@@ -1121,10 +1336,22 @@ function InfoHead({ title, text }: { title: string; text: string }) {
   );
 }
 
-function NextButton({ ready, onClick }: { ready: boolean; onClick: () => void }) {
-  const ref = useFocusWhen<HTMLButtonElement>(ready);
+/**
+ * noFocus: solange daneben noch getastet wird, bleibt der Fokus bei der Taste (sonst drückte die Leertaste „Weiter“).
+ * guard: die Schaltfläche erscheint an der Stelle der Taste und nimmt deshalb kurz nichts an.
+ */
+function NextButton({ ready, onClick, noFocus, guard }: { ready: boolean; onClick: () => void; noFocus?: boolean; guard?: boolean }) {
+  const ref = useFocusWhen<HTMLButtonElement>(ready && !noFocus);
+  const armed = useGuard(ready && !!guard) || !guard;
   return (
-    <button ref={ref} type="button" class={`btn btn-block${ready ? ' btn-primary' : ' btn-quiet'}`} onClick={onClick}>
+    <button
+      ref={ref}
+      type="button"
+      class={`btn btn-block${ready ? ' btn-primary' : ' btn-quiet'}${armed ? '' : ' ls-wait'}`}
+      onClick={() => {
+        if (armed) onClick();
+      }}
+    >
       {tr('next')}
     </button>
   );
@@ -1167,7 +1394,7 @@ function InfoDitDah({ lang, onDone }: { lang: Lang; onDone: () => void }) {
   const [dit, setDit] = useState(false);
   const [dah, setDah] = useState(false);
   const keyer = useKeyer({
-    enabled: true,
+    enabled: !paused.value,
     onSymbol: (sym) => {
       if (sym === '.') setDit(true);
       else setDah(true);
@@ -1193,7 +1420,7 @@ function InfoDitDah({ lang, onDone }: { lang: Lang; onDone: () => void }) {
         </Task>
       </ul>
       <MorseKey keyer={keyer} noCaption class="ls-key" />
-      <NextButton ready={ready} onClick={onDone} />
+      <NextButton ready={ready} onClick={onDone} noFocus />
     </Frame>
   );
 }
@@ -1242,7 +1469,7 @@ function InfoGap({ lang, onDone }: { lang: Lang; onDone: () => void }) {
   const [slip, setSlip] = useState<string | null>(null);
   const want = got === 0 ? '.' : '-';
   const keyer = useKeyer({
-    enabled: got < 2,
+    enabled: got < 2 && !paused.value,
     onLetter: (seq) => {
       if (seq === want) {
         setSlip(null);
@@ -1273,7 +1500,7 @@ function InfoGap({ lang, onDone }: { lang: Lang; onDone: () => void }) {
         </p>
       )}
       <Tape keyer={keyer} live class="ls-tape" />
-      {got < 2 ? <MorseKey keyer={keyer} noCaption class="ls-key" /> : <NextButton ready onClick={onDone} />}
+      {got < 2 ? <MorseKey keyer={keyer} noCaption class="ls-key" /> : <NextButton ready onClick={onDone} guard />}
     </Frame>
   );
 }
@@ -1297,7 +1524,7 @@ function Summary({ data, onClose, onNext, onAgain }: { data: SummaryData; onClos
   useEffect(() => {
     mainRef.current?.focus({ preventScroll: true });
     const pct = Math.round(data.acc * 100);
-    announce(data.total ? `${tr('sumAcc')}: ${pct} %` : tr('sumDone'));
+    announce(data.total ? `${tr('sumAcc')}: ${tr('pct', { p: pct })}` : tr('sumDone'));
   }, []);
   const title =
     data.kind === 'practice' ? tr('sumPractice') : data.basics ? tr('sumDone') : data.stars === 3 ? tr('sumGreat') : data.stars === 2 ? tr('sumGood') : tr('sumDone');
@@ -1311,7 +1538,7 @@ function Summary({ data, onClose, onNext, onAgain }: { data: SummaryData; onClos
           <h2 class="ls-sum-title">{title}</h2>
           {data.total > 0 ? (
             <p class="ls-sum-acc">
-              <span class="ls-sum-pct">{Math.round(data.acc * 100)} %</span>
+              <span class="ls-sum-pct">{tr('pct', { p: Math.round(data.acc * 100) })}</span>
               <span class="muted">
                 {tr('sumAcc')}, {tr('sumAccOf', { k: data.right, n: data.total })}
               </span>
@@ -1372,6 +1599,60 @@ const TEST_HOOKS = (() => {
   } catch {
     return false;
   }
+})();
+
+/**
+ * Ein eigener Eintrag im Browserverlauf, solange ein Ablauf offen ist. „Zurück“ verbraucht ihn und
+ * meldet sich beim Ablauf; schließt der Ablauf auf normalem Weg, wird der Eintrag wieder entfernt.
+ * Auf Modulebene, weil beim Wechsel zur nächsten Lektion ein Ablauf endet und sofort der nächste beginnt.
+ */
+const backTrap = (() => {
+  let onBack: (() => void) | null = null;
+  let entry = false;
+  let skip = 0;
+  let listening = false;
+  const push = () => {
+    try {
+      history.pushState({ ...(history.state ?? {}), mpRunner: true }, '');
+      entry = true;
+    } catch {
+      entry = false;
+    }
+  };
+  const listen = () => {
+    if (listening) return;
+    listening = true;
+    window.addEventListener('popstate', () => {
+      if (skip > 0) {
+        skip--;
+        return;
+      }
+      if (!entry) return;
+      entry = false;
+      onBack?.();
+    });
+  };
+  return {
+    enter(fn: () => void) {
+      listen();
+      onBack = fn;
+      if (!entry) push();
+    },
+    /** Der Ablauf bleibt nach „Zurück“ offen (Rückfrage): Der Eintrag wird neu angelegt. */
+    rearm() {
+      if (onBack && !entry) push();
+    },
+    leave() {
+      onBack = null;
+      // Erst nach dem Umbau prüfen: Startet gleich der nächste Ablauf, übernimmt er den Eintrag.
+      window.setTimeout(() => {
+        if (onBack || !entry) return;
+        entry = false;
+        skip++;
+        history.back();
+      }, 0);
+    },
+  };
 })();
 
 export interface RunnerProps {
@@ -1494,6 +1775,48 @@ export function LessonRunner(props: RunnerProps) {
     if (summary || idx === 0) onClose();
     else setConfirm(true);
   };
+  const askRef = useRef(askClose);
+  askRef.current = askClose;
+
+  // Rückfrage offen: Die Taste ruht, ein angefangenes Zeichen verfällt.
+  useEffect(() => {
+    paused.value = confirm;
+    return () => {
+      paused.value = false;
+    };
+  }, [confirm]);
+
+  // Esc und die Zurück-Geste (Android) schließen wie der Schließen-Knopf, mit Rückfrage.
+  // Solange die Rückfrage offen ist, übernimmt deren <dialog> beides selbst.
+  useEffect(() => {
+    if (confirm) return;
+    const CW = (window as unknown as { CloseWatcher?: new () => { onclose: (() => void) | null; destroy: () => void } }).CloseWatcher;
+    if (typeof CW === 'function') {
+      try {
+        const watcher = new CW();
+        watcher.onclose = () => askRef.current();
+        return () => watcher.destroy();
+      } catch {
+        // Ohne CloseWatcher bleibt die Esc-Taste unten.
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      askRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirm]);
+
+  // Zurück im Browserverlauf verlässt nicht die App, sondern landet bei derselben Rückfrage.
+  useEffect(() => {
+    backTrap.enter(() => askRef.current());
+    return () => backTrap.leave();
+  }, []);
+  useEffect(() => {
+    if (confirm) backTrap.rearm();
+  }, [confirm]);
 
   let body: ComponentChildren = null;
   if (summary) {

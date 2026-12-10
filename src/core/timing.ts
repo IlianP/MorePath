@@ -82,10 +82,15 @@ export interface KeyTiming {
   u: number;
 }
 
-/** Großzügiges Zeitmaß für das eigene Tasten. */
-export function keyTiming(wpm: number): KeyTiming {
-  const u = unit(wpm);
-  return { u, ditMax: 2 * u, letterGap: 4 * u, wordGap: 11 * u };
+/**
+ * Zeitmaß für das eigene Tasten. Punkt und Strich messen sich am Abspieltempo (charWpm):
+ * Was du hörst, sollst du genauso tasten können. Die Grenze liegt bei 2 Einheiten, genau zwischen Punkt (1) und Strich (3).
+ * Nur die Pause bis zum Zeichenende richtet sich nach patienceWpm, damit Anfänger Zeit zum Nachdenken haben.
+ */
+export function keyTiming(charWpm: number, patienceWpm = charWpm): KeyTiming {
+  const u = unit(charWpm);
+  const letterGap = Math.max(4 * u, 4 * unit(patienceWpm));
+  return { u, ditMax: 2 * u, letterGap, wordGap: Math.max(11 * u, letterGap * 2.5) };
 }
 
 export function classify(dur: number, ditMax: number): Sym {

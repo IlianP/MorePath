@@ -2,7 +2,7 @@
 
 .ex {
   /* Höhe von allem außer der Karte; daraus ergibt sich, wie groß die Karte werden darf. */
-  --ex-rest: 396px;
+  --ex-rest: 402px;
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -10,7 +10,7 @@
 }
 
 .ex-tool-key {
-  --ex-rest: 452px;
+  --ex-rest: 458px;
   gap: var(--s2);
 }
 
@@ -62,6 +62,23 @@
 
 .ex-big-s {
   font-size: 2.5rem;
+}
+
+/* Satzzeichen als Taste, damit ein einzelner Punkt nicht wie eine Morsemarke aussieht */
+.ex-big-cap {
+  display: grid;
+  place-items: center;
+  min-width: 1.2em;
+  height: 1.2em;
+  border: 2px solid var(--brass);
+  border-radius: 0.18em;
+  background: var(--ground-2);
+}
+
+.ex-charname {
+  color: var(--ivory-dim);
+  font-size: 0.875rem;
+  line-height: 1.2;
 }
 
 .ex-detail-body {
@@ -355,19 +372,49 @@
 
 @media (min-width: 600px) {
   .ex {
-    --ex-rest: 440px;
+    --ex-rest: 446px;
     gap: var(--s4);
     padding-top: var(--s4);
   }
 
   .ex-tool-key {
-    --ex-rest: 508px;
+    --ex-rest: 514px;
     gap: var(--s3);
   }
 
   .ex-key-row {
     justify-content: flex-start;
     gap: var(--s5);
+  }
+}
+
+/* ---------- Telefon quer: Karte links im Blick, Werkzeuge rechts ---------- */
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
+  .ex {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+    padding-top: var(--s2);
+  }
+
+  .ex-stage {
+    position: sticky;
+    top: calc(var(--sh-head) + var(--safe-t) + var(--s2));
+  }
+
+  .ex-board {
+    width: clamp(200px, calc(100dvh - var(--sh-head) - var(--sh-bar) - var(--safe-t) - var(--safe-b) - 2 * var(--s2)), 420px);
+  }
+
+  .ex-panel {
+    max-width: none;
+  }
+
+  .ex-key .ky-stage {
+    width: 128px;
+    height: 128px;
   }
 }
 

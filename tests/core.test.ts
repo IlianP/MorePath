@@ -221,6 +221,17 @@ describe('Zeitmaß', () => {
     expect(tl.chars.map((c) => c.token)).toEqual([0, 2]);
   });
 
+  it('bewertet das Tasten im selben Tempo, in dem abgespielt wird', () => {
+    // Standard: Abspielen mit 15 WpM, Bedenkzeit 8 WpM
+    const k = keyTiming(15, 8);
+    const played = pace(15, 7);
+    expect(k.u).toBeCloseTo(played.u, 10);
+    expect(classify(3 * played.u, k.ditMax)).toBe('-'); // gehörter Strich (0,24 s) zählt als Strich
+    expect(classify(0.28, k.ditMax)).toBe('-');
+    expect(classify(played.u, k.ditMax)).toBe('.');
+    expect(k.letterGap).toBeCloseTo(0.6, 10); // Bedenkzeit bleibt großzügig
+  });
+
   it('ordnet Tastendrücke nach der Schwelle ein', () => {
     const k = keyTiming(8);
     expect(k.u).toBeCloseTo(0.15, 10);

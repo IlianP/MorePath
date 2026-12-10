@@ -12,6 +12,7 @@ const tr = strings({
   ideal: ['Soll', 'Ideal'],
   you: ['Du', 'You'],
   rhythm: ['Rhythmus im Vergleich', 'Rhythm compared'],
+  none: ['kein Zeichen', 'no character'],
 });
 
 /** Pixel je Zeiteinheit (ein Punkt ist eine Einheit lang). */
@@ -37,18 +38,21 @@ function toGroups(marks: Mark[] | TapeGroup[] | undefined): TapeGroup[] {
   return marks as TapeGroup[];
 }
 
-const shown = (ch: string | null | undefined) => (ch === undefined ? '' : ch === null ? '?' : ch);
+/** Kein gültiges Zeichen: ein Kreuz, damit ein wirklich getastetes Fragezeichen eindeutig bleibt. */
+export const NO_CHAR = '×';
+
+const shown = (ch: string | null | undefined) => (ch === undefined ? '' : ch === null ? NO_CHAR : ch);
 
 const describe = (groups: TapeGroup[]) =>
   groups
     .filter((g) => g.ch !== undefined)
-    .map((g) => shown(g.ch))
+    .map((g) => (g.ch === null ? tr('none') : shown(g.ch)))
     .join(' ');
 
 export function Tape({ marks, keyer, live, placeholder, class: cls }: TapeProps) {
   const groups = toGroups(marks ?? keyer?.tape);
   const reduced = useReducedMotion();
-  const u = keyer?.timing.u ?? keyTiming(settings.value.keyWpm).u;
+  const u = keyer?.timing.u ?? keyTiming(settings.value.charWpm, settings.value.keyWpm).u;
   const speed = PX_PER_UNIT / u;
   const empty = !groups.length && !keyer?.down;
   const hint = (placeholder ?? !!live) && empty ? <span class="tp-empty">{tr('empty')}</span> : null;
@@ -69,7 +73,7 @@ export function Tape({ marks, keyer, live, placeholder, class: cls }: TapeProps)
 function StaticStrip({ groups, speed }: { groups: TapeGroup[]; speed: number }) {
   const GAP = 22;
   const items: { x: number; w: number; key: string }[] = [];
-  const labels: { x: number; text: string; key: string }[] = [];
+  const labels: { x: number; text: string; none: boolean; key: string }[] = [];
   let x = 0;
   groups.forEach((g, gi) => {
     if (!g.marks.length) return;
@@ -82,7 +86,7 @@ function StaticStrip({ groups, speed }: { groups: TapeGroup[]; speed: number }) 
       items.push({ x: left, w, key: `${gi}-${mi}` });
       end = Math.max(end, left + w);
     });
-    if (g.ch !== undefined) labels.push({ x: (from + end) / 2, text: shown(g.ch), key: `l${gi}` });
+    if (g.ch !== undefined) labels.push({ x: (from + end) / 2, text: shown(g.ch), none: g.ch === null, key: `l${gi}` });
     x = end + GAP;
   });
   const total = Math.max(0, x - GAP);
@@ -92,7 +96,7 @@ function StaticStrip({ groups, speed }: { groups: TapeGroup[]; speed: number }) 
         <span key={it.key} class="tp-mark" style={{ left: `${(it.x - total).toFixed(1)}px`, width: `${it.w.toFixed(1)}px` }} />
       ))}
       {labels.map((l) => (
-        <span key={l.key} class="tp-label" style={{ left: `${(l.x - total).toFixed(1)}px` }}>
+        <span key={l.key} class={`tp-label${l.none ? ' tp-label-none' : ''}`} style={{ left: `${(l.x - total).toFixed(1)}px` }}>
           {l.text}
         </span>
       ))}
@@ -151,7 +155,7 @@ function LiveStrip({ groups, down, pressStart, speed, u }: LiveProps) {
 
   const keep = new Set<number>();
   const marksOut: { x: number; w: number; key: number }[] = [];
-  const labels: { x: number; text: string; key: number }[] = [];
+  const labels: { x: number; text: string; none: boolean; key: number }[] = [];
   let lastEnd = 0;
   for (const g of groups) {
     if (!g.marks.length) continue;
@@ -166,7 +170,7 @@ function LiveStrip({ groups, down, pressStart, speed, u }: LiveProps) {
       to = Math.max(to, x + w);
       lastEnd = Math.max(lastEnd, (m.start + m.dur) * 1000);
     }
-    if (g.ch !== undefined) labels.push({ x: (from + to) / 2, text: shown(g.ch), key: g.marks[0].start });
+    if (g.ch !== undefined) labels.push({ x: (from + to) / 2, text: shown(g.ch), none: g.ch === null, key: g.marks[0].start });
   }
   for (const k of xs.keys()) if (!keep.has(k)) xs.delete(k);
 
@@ -226,7 +230,7 @@ function LiveStrip({ groups, down, pressStart, speed, u }: LiveProps) {
           />
         )}
         {labels.map((l) => (
-          <span key={`l${l.key}`} class="tp-label" style={{ left: `${l.x.toFixed(1)}px` }}>
+          <span key={`l${l.key}`} class={`tp-label${l.none ? ' tp-label-none' : ''}`} style={{ left: `${l.x.toFixed(1)}px` }}>
             {l.text}
           </span>
         ))}
@@ -250,7 +254,7 @@ export function RhythmStrip({ ideal, marks, class: cls }: RhythmStripProps) {
   const dits = marks.filter((m) => m.sym === '.').map((m) => m.dur);
   const dahs = marks.filter((m) => m.sym === '-').map((m) => m.dur);
   const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
-  const fallback = keyTiming(settings.value.keyWpm).u;
+  const fallback = keyTiming(settings.value.charWpm, settings.value.keyWpm).u;
   const u = Math.max(0.03, dits.length ? avg(dits) : dahs.length ? avg(dahs) / 3 : fallback);
 
   const idealMarks: { start: number; dur: number }[] = [];

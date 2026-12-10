@@ -12,10 +12,11 @@ import { Board } from './Board';
 import { CodeMarks } from './CodeMarks';
 import { useKeyer, usePlayer } from './hooks';
 import { Icon, IconButton, Segmented } from './kit';
+import { charName } from './Lesson';
 import { MorseKey } from './MorseKey';
 import { settingsOpen } from './Settings';
 import { tab } from './shell';
-import { Tape } from './Tape';
+import { NO_CHAR, Tape } from './Tape';
 
 const tr = strings({
   heading: ['Karte des Morse-Baums', 'Map of the Morse tree'],
@@ -47,12 +48,12 @@ const tr = strings({
   legDit: ['Ein Kreis ist ein Punkt, gesprochen „dit“: ein kurzer Ton.', 'A circle is a dot, spoken "dit": a short tone.'],
   legDah: ['Ein Balken ist ein Strich, gesprochen „dah“: dreimal so lang.', 'A bar is a dash, spoken "dah": three times as long.'],
   legFirst: [
-    'Los geht es an der Antenne in der Mitte. Beim ersten Zeichen geht der Punkt nach links und der Strich nach rechts.',
+    'Los geht es an der Antenne in der Mitte. Im ersten Schritt führt ein Punkt nach links und ein Strich nach rechts.',
     'You start at the antenna in the centre. For the first symbol a dot goes left and a dash goes right.',
   ],
-  legNext: ['Bei jedem weiteren Zeichen geht der Punkt nach oben und der Strich nach unten.', 'For every further symbol a dot goes up and a dash goes down.'],
+  legNext: ['In jedem weiteren Schritt führt ein Punkt nach oben und ein Strich nach unten.', 'For every further symbol a dot goes up and a dash goes down.'],
   legRing: [
-    'Der Ring verrät, aus wie vielen Zeichen ein Buchstabe besteht. Häufige Buchstaben liegen innen.',
+    'Der Ring verrät, aus wie vielen Punkten und Strichen ein Buchstabe besteht. Häufige Buchstaben liegen innen.',
     'The ring tells you how many symbols a letter has. Common letters sit near the centre.',
   ],
 });
@@ -139,10 +140,15 @@ function Legend() {
 function Detail({ ch, code, symbol, onReplay, compact }: { ch: string; code: string; symbol: number; onReplay?: () => void; compact?: boolean }) {
   const s = settings.value;
   const syllables = s.mnemonics ? mnemonic(ch, s.lang) : null;
+  // Satzzeichen tragen ihren Namen, sonst liest sich ein einzelner Punkt wie eine Morsemarke.
+  const name = charName(ch);
   return (
     <div class={`ex-detail${compact ? ' ex-detail-compact' : ''}`}>
-      <span class={`ex-big${ch.length > 1 ? ' ex-big-s' : ''}`}>{ch}</span>
+      <span class={`ex-big${ch.length > 1 ? ' ex-big-s' : ''}${name !== ch ? ' ex-big-cap' : ''}`} aria-hidden={name !== ch ? 'true' : undefined}>
+        {ch}
+      </span>
       <div class="ex-detail-body">
+        {name !== ch && <span class="ex-charname">{name}</span>}
         <div class="ex-detail-code">
           <CodeMarks code={code} size="l" active={symbol >= 0 ? symbol : undefined} />
           <span class="ex-didah">{didah(code)}</span>
@@ -160,7 +166,7 @@ function Detail({ ch, code, symbol, onReplay, compact }: { ch: string; code: str
           </p>
         )}
       </div>
-      {onReplay && <IconButton icon="replay" label={tr('replay', { ch })} variant="ring" onClick={onReplay} />}
+      {onReplay && <IconButton icon="replay" label={tr('replay', { ch: name })} variant="ring" onClick={onReplay} />}
     </div>
   );
 }
@@ -184,6 +190,16 @@ export function Explore() {
   const skipped = tokens.some((t) => !t.space && !t.code);
   const textPlaying = player.playing && mode === 'text';
 
+  // Ein Sprachwechsel zerlegt den Text neu (Ü wird zu UE); eine laufende Wiedergabe passte dann nicht mehr zu den Feldern.
+  const firstLang = useRef(true);
+  useEffect(() => {
+    if (firstLang.current) {
+      firstLang.current = false;
+      return;
+    }
+    player.stop();
+  }, [lang]);
+
   const keyer = useKeyer({
     enabled: active === 'key' && !settingsOpen.value,
     onSymbol: () => {
@@ -193,7 +209,7 @@ export function Explore() {
       if (player.playing || player.lit.length) player.stop();
     },
     onLetter: (seq) => {
-      keyed.value = (keyed.value + (decode(seq, settings.value.lang) ?? '?')).slice(-60);
+      keyed.value = (keyed.value + (decode(seq, settings.value.lang) ?? NO_CHAR)).slice(-60);
       // Der fertige Buchstabe leuchtet noch einen Moment nach.
       setFlash(seq);
       window.clearTimeout(flashTimer.current);
@@ -360,7 +376,7 @@ export function Explore() {
                       {keyed.value}
                       {keyer.seq && (
                         <span class="ex-keyed-open" aria-label={`${tr('onRoute')} ${candidate ?? tr('noLetter')}`}>
-                          {candidate ?? '?'}
+                          {candidate ?? '…'}
                         </span>
                       )}
                     </p>

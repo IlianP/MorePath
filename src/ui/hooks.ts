@@ -1,7 +1,7 @@
 /** Wiedergabe mit mitleuchtender Karte (usePlayer) und die eigene Morsetaste (useKeyer). */
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { audio, playTokens } from '../core/audio';
+import { audio, playTokens, stopPlayback } from '../core/audio';
 import { decode, prefixes, type Sym, type Token } from '../core/morse';
 import { classify, keyTiming, pace, type KeyTiming, type Mark } from '../core/timing';
 import { settings } from '../core/store';
@@ -205,13 +205,30 @@ interface KeyerState {
   letterTimer: number;
   wordTimer: number;
   paddleTimer: number;
+  /** Noch ausstehende Töne der Zwei-Tasten-Eingabe */
+  soundTimers: number[];
   viaKey: boolean;
+  /** Zeiger, der die Taste gerade hält (-1 = Tastatur oder keiner) */
+  pointerId: number;
 }
 
-function typingTarget(t: EventTarget | null): boolean {
+/**
+ * Gehört der Tastendruck einem anderen Bedienelement? Dann bleibt er dort: Textfelder, offene Dialoge
+ * und sichtbar fokussierte Schaltflächen (Tab-Bedienung) behalten Leertaste und Pfeile für sich.
+ * Ein nur angeklickter Knopf hält den Fokus unsichtbar und stört das Tasten nicht.
+ */
+function foreignTarget(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
-  if (!el || !el.tagName) return false;
-  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
+  if (!el || !el.tagName || typeof el.closest !== 'function') return false;
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return true;
+  if (el.closest('dialog')) return true;
+  const control = el.closest('button, a[href], [role="button"], [role="radio"], [role="switch"], summary');
+  if (!control || control.classList.contains('ky-knob') || control.classList.contains('ky-paddle')) return false;
+  try {
+    return control.matches(':focus-visible');
+  } catch {
+    return true;
+  }
 }
 
 export function useKeyer(opts: KeyerOptions): Keyer {
@@ -220,7 +237,7 @@ export function useKeyer(opts: KeyerOptions): Keyer {
   optsRef.current = opts;
 
   const s = settings.value;
-  const timing = useMemo(() => keyTiming(s.keyWpm), [s.keyWpm]);
+  const timing = useMemo(() => keyTiming(s.charWpm, s.keyWpm), [s.charWpm, s.keyWpm]);
   const live = useRef({ timing, mode: s.keyMode, lang: s.lang, vibrate: s.vibrate });
   live.current = { timing, mode: s.keyMode, lang: s.lang, vibrate: s.vibrate };
 
@@ -235,7 +252,9 @@ export function useKeyer(opts: KeyerOptions): Keyer {
     letterTimer: 0,
     wordTimer: 0,
     paddleTimer: 0,
+    soundTimers: [],
     viaKey: false,
+    pointerId: -1,
   }).current;
 
   const api = useMemo(() => {
@@ -276,30 +295,36 @@ export function useKeyer(opts: KeyerOptions): Keyer {
       if (st.seq.length >= MAX_SEQ) commit();
       else st.letterTimer = window.setTimeout(commit, wait);
     };
-    const press = (viaKey: boolean) => {
+    const press = (viaKey: boolean, pointerId = -1, at = performance.now()) => {
       if (!optsRef.current.enabled || st.down) return;
+      // Eigene Taste und Wiedergabe klingen nie gleichzeitig.
+      stopPlayback();
+      st.pointerId = pointerId;
       window.clearTimeout(st.letterTimer);
       window.clearTimeout(st.wordTimer);
       st.down = true;
       st.viaKey = viaKey;
-      st.pressStart = performance.now();
+      st.pressStart = Math.min(at, performance.now());
       st.gapStart = 0;
       audio.keyDown();
       buzz(3000);
       bump(0);
     };
-    const release = () => {
+    const release = (at = performance.now()) => {
       if (!st.down) return;
       audio.keyUp();
       buzz(0);
       const start = st.pressStart;
-      const dur = Math.max(1, performance.now() - start);
+      // Zeitstempel des Ereignisses statt Verarbeitungszeitpunkt: Verzögerungen im Browser kürzen oder dehnen den Ton nicht.
+      const dur = Math.max(1, Math.min(at, performance.now()) - start);
       st.down = false;
+      st.pointerId = -1;
       st.pressStart = 0;
       add(classify(dur / 1000, live.current.timing.ditMax), start, dur);
     };
     const tap = (sym: Sym) => {
       if (!optsRef.current.enabled) return;
+      stopPlayback();
       window.clearTimeout(st.wordTimer);
       const u = live.current.timing.u;
       const dur = (sym === '-' ? 3 : 1) * u * 1000;
@@ -312,8 +337,13 @@ export function useKeyer(opts: KeyerOptions): Keyer {
         audio.blip(dur / 1000);
         buzz(dur);
       };
-      if (start - now > 4) window.setTimeout(sound, start - now);
-      else sound();
+      if (start - now > 4) {
+        const id = window.setTimeout(() => {
+          st.soundTimers = st.soundTimers.filter((x) => x !== id);
+          sound();
+        }, start - now);
+        st.soundTimers.push(id);
+      } else sound();
       st.paddle = sym;
       window.clearTimeout(st.paddleTimer);
       st.paddleTimer = window.setTimeout(() => {
@@ -326,11 +356,16 @@ export function useKeyer(opts: KeyerOptions): Keyer {
       window.clearTimeout(st.letterTimer);
       window.clearTimeout(st.wordTimer);
       window.clearTimeout(st.paddleTimer);
-      if (st.down) {
+      // Aufgereihte Töne der Zwei-Tasten-Eingabe verfallen mit, ein klingender Ton verstummt.
+      const queued = st.soundTimers.length > 0;
+      st.soundTimers.forEach((id) => window.clearTimeout(id));
+      st.soundTimers = [];
+      if (st.down || queued || st.paddle) {
         audio.keyUp();
         buzz(0);
       }
       st.down = false;
+      st.pointerId = -1;
       st.pressStart = 0;
       st.gapStart = 0;
       st.seq = '';
@@ -359,16 +394,17 @@ export function useKeyer(opts: KeyerOptions): Keyer {
         e.preventDefault();
         capture(e);
         audio.wake();
-        press(false);
+        press(false, e.pointerId, e.timeStamp);
       },
-      onPointerUp: () => {
-        if (!st.viaKey) release();
+      // Nur der Zeiger, der gedrückt hat, lässt auch los (zweiter Finger auf dem Knopf).
+      onPointerUp: (e) => {
+        if (!st.viaKey && e.pointerId === st.pointerId) release(e.timeStamp);
       },
-      onPointerCancel: () => {
-        if (!st.viaKey) release();
+      onPointerCancel: (e) => {
+        if (!st.viaKey && e.pointerId === st.pointerId) release();
       },
-      onLostPointerCapture: () => {
-        if (!st.viaKey) release();
+      onLostPointerCapture: (e) => {
+        if (!st.viaKey && e.pointerId === st.pointerId) release();
       },
       onContextMenu: noMenu,
     };
@@ -392,13 +428,13 @@ export function useKeyer(opts: KeyerOptions): Keyer {
   useEffect(() => {
     if (!opts.enabled) return;
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typingTarget(e.target)) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || foreignTarget(e.target)) return;
       if (live.current.mode === 'straight') {
         if (e.code !== 'Space' && e.key !== ' ') return;
         e.preventDefault();
         if (e.repeat) return;
         audio.wake();
-        api.press(true);
+        api.press(true, -1, e.timeStamp);
       } else {
         const sym: Sym | null =
           e.key === '.' || e.key === 'ArrowLeft' ? '.' : e.key === '-' || e.key === 'ArrowRight' ? '-' : null;
@@ -413,7 +449,7 @@ export function useKeyer(opts: KeyerOptions): Keyer {
       if (e.code !== 'Space' && e.key !== ' ') return;
       if (st.down && st.viaKey) {
         e.preventDefault();
-        api.release();
+        api.release(e.timeStamp);
       }
     };
     const blur = () => api.release();

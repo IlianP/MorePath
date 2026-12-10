@@ -1,6 +1,6 @@
 /** Die Karte: der Morse-Baum als Ringplan. Lampen leuchten den Weg zu jedem Zeichen. */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { TREE_CODES, decode, prefixes, type Lang } from '../core/morse';
 import { CENTER, RING_R, VIEW, edgePath, nodePos } from '../core/layout';
 
@@ -36,9 +36,34 @@ const NODES = TREE_CODES.map((code) => ({
 const BY_CODE = new Map(NODES.map((n) => [n.code, n]));
 
 const LABEL = {
-  de: { board: 'Morse-Baum', antenna: 'Antenne', ok: 'richtig', bad: 'falsch' },
-  en: { board: 'Morse tree', antenna: 'Antenna', ok: 'correct', bad: 'wrong' },
+  de: { board: 'Morse-Baum', pick: 'Morse-Baum, Zeichen mit den Pfeiltasten wählen', antenna: 'Antenne', ok: 'richtig', bad: 'falsch' },
+  en: { board: 'Morse tree', pick: 'Morse tree, choose a character with the arrow keys', antenna: 'Antenna', ok: 'correct', bad: 'wrong' },
 };
+
+type Dir = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
+
+/** Nächster antippbarer Knoten in Pfeilrichtung: nah vor weit, seitlicher Versatz zählt doppelt. */
+function neighbour(from: string, dir: Dir, codes: string[]): string | null {
+  const a = BY_CODE.get(from);
+  if (!a) return null;
+  let best: string | null = null;
+  let bestScore = Infinity;
+  for (const code of codes) {
+    if (code === from) continue;
+    const b = BY_CODE.get(code)!;
+    const dx = b.pos.x - a.pos.x;
+    const dy = b.pos.y - a.pos.y;
+    const along = dir === 'ArrowLeft' ? -dx : dir === 'ArrowRight' ? dx : dir === 'ArrowUp' ? -dy : dy;
+    const across = Math.abs(dir === 'ArrowLeft' || dir === 'ArrowRight' ? dy : dx);
+    if (along < 6 || across > along * 1.6) continue;
+    const score = along + across * 2;
+    if (score < bestScore) {
+      bestScore = score;
+      best = code;
+    }
+  }
+  return best;
+}
 
 const say = (code: string) =>
   code
@@ -57,7 +82,9 @@ function Outline({ dah, angle, grow, class: cls }: { dah: boolean; angle: number
 export function Board(props: BoardProps) {
   const { lang, sounding = null, cursor = null, hint = null, enabled = null, known = null, marks, onPick } = props;
   const lit = new Set(props.lit ?? []);
-  const trail = new Set(cursor ? prefixes(cursor) : []);
+  // Ziffern und Satzzeichen sind länger als der Baum: Weg und Marke bleiben am Knoten des vierten Rings stehen.
+  const cursorAt = cursor ? cursor.slice(0, 4) : cursor;
+  const trail = new Set(cursorAt ? prefixes(cursorAt) : []);
   const hintPath = new Set(hint ? prefixes(hint) : []);
   const t = LABEL[lang];
 
@@ -69,14 +96,48 @@ export function Board(props: BoardProps) {
     return () => window.clearTimeout(id);
   }, [power]);
 
-  const cursorNode = cursor === '' ? { pos: { x: CENTER, y: CENTER, angle: 0 }, dah: false } : cursor ? BY_CODE.get(cursor) : undefined;
+  const cursorNode = cursorAt === '' ? { pos: { x: CENTER, y: CENTER, angle: 0 }, dah: false } : cursorAt ? BY_CODE.get(cursorAt) : undefined;
+
+  // Antippbare Knoten und die Leitungen, die zu ihnen führen.
+  const tappable = useMemo(() => {
+    if (!onPick) return [] as string[];
+    return NODES.filter((n) => {
+      const ch = decode(n.code, lang);
+      return !!ch && (!enabled || enabled.has(ch));
+    }).map((n) => n.code);
+  }, [!onPick, enabled, lang]);
+  const liveEdges = useMemo(() => {
+    if (!enabled) return null;
+    const out = new Set<string>();
+    for (const n of NODES) {
+      const ch = decode(n.code, lang);
+      if (ch && enabled.has(ch)) prefixes(n.code).forEach((c) => out.add(c));
+    }
+    return out;
+  }, [enabled, lang]);
+
+  // Die Karte ist ein einziger Tab-Halt; die Pfeiltasten wandern von Knoten zu Knoten.
+  const [rover, setRover] = useState('');
+  const roverCode = tappable.includes(rover) ? rover : (tappable[0] ?? '');
+  const move = (e: KeyboardEvent, from: string) => {
+    let to: string | null = null;
+    if (e.key === 'Home') to = tappable[0] ?? null;
+    else if (e.key === 'End') to = tappable[tappable.length - 1] ?? null;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') to = neighbour(from, e.key, tappable);
+    else return;
+    e.preventDefault();
+    if (!to) return;
+    const el = (e.currentTarget as SVGElement).ownerSVGElement?.querySelector<SVGElement>(`[data-code="${to}"]`);
+    setRover(to);
+    el?.focus();
+  };
 
   return (
     <svg
       class={`bd${power ? ' bd-pu' : ''}${sounding ? ' bd-live' : ''}${props.class ? ' ' + props.class : ''}`}
       viewBox={`0 0 ${VIEW} ${VIEW}`}
       role="group"
-      aria-label={t.board}
+      aria-label={tappable.length > 1 ? t.pick : t.board}
     >
       <defs>
         <radialGradient id="bd-glow-dit">
@@ -109,7 +170,13 @@ export function Board(props: BoardProps) {
 
       <g aria-hidden="true">
         {NODES.map((n) => (
-          <path key={n.code} class="bd-edge" d={n.d} pathLength={1} style={{ '--k': n.depth }} />
+          <path
+            key={n.code}
+            class={`bd-edge${liveEdges && !liveEdges.has(n.code) ? ' bd-edge-off' : ''}`}
+            d={n.d}
+            pathLength={1}
+            style={{ '--k': n.depth }}
+          />
         ))}
         {NODES.map((n) => (trail.has(n.code) ? <path key={n.code} class="bd-trail" d={n.d} /> : null))}
         {NODES.map((n) => (
@@ -169,12 +236,16 @@ export function Board(props: BoardProps) {
         const interactive = can
           ? {
               role: 'button' as const,
-              tabindex: 0,
+              tabindex: n.code === roverCode ? 0 : -1,
+              'data-code': n.code,
+              onFocus: () => setRover(n.code),
               onClick: () => onPick!(ch, n.code),
               onKeyDown: (e: KeyboardEvent) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   if (!e.repeat) onPick!(ch, n.code);
+                } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                  move(e, n.code);
                 }
               },
             }
@@ -207,7 +278,7 @@ export function Board(props: BoardProps) {
 
       {cursorNode && (
         <g transform={`translate(${cursorNode.pos.x.toFixed(2)} ${cursorNode.pos.y.toFixed(2)})`} aria-hidden="true">
-          <Outline dah={cursorNode.dah} angle={cursorNode.pos.angle} grow={cursor === '' ? 1.5 : 4} class="bd-cursor" />
+          <Outline dah={cursorNode.dah} angle={cursorNode.pos.angle} grow={cursorAt === '' ? 1.5 : 4} class="bd-cursor" />
         </g>
       )}
     </svg>

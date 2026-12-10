@@ -117,6 +117,7 @@ async function runApp(browser, view) {
   const box = await page.locator('.ex-board .bd').boundingBox();
   check(box && box.width >= 240 && box.x >= 0 && box.x + box.width <= width + 0.5, 'Karte ist sichtbar und passt in die Breite');
   check(box.y + box.height <= height, 'Karte liegt ganz im ersten Bildschirm');
+  check((await page.locator('.ex-board [tabindex="0"]').count()) === 1, 'Karte ist ein einziger Tab-Halt');
   await noOverflow(page, 'Start');
   check((await page.getAttribute('html', 'lang')) === 'de', 'Sprache des Dokuments ist Deutsch');
   await shot('karte-start');
@@ -152,7 +153,7 @@ async function runApp(browser, view) {
   await slider('Tonhöhe').fill('700');
   await slider('Tempo der Zeichen').fill('25');
   await slider('Gesamttempo').fill('25');
-  await slider('Tempo beim Tasten').fill(String(KEY_WPM));
+  await slider('Bedenkzeit beim Tasten').fill(String(KEY_WPM));
   await page.locator('.kt-sheet-body').evaluate((el) => (el.scrollTop = el.scrollHeight));
   await page.waitForTimeout(150);
   await shot('einstellungen-unten');
@@ -308,6 +309,29 @@ async function runApp(browser, view) {
   check((await page.locator('.co-st-done').count()) === 2, 'zwei Lektionen erledigt');
   await shot('kurs-fortschritt');
 
+  /* ---------- Ablauf verlassen: Esc und Zurück führen zur Rückfrage, nicht aus der App ---------- */
+  step('Ablauf verlassen');
+  await page.locator('.co-st').nth(1).locator('.co-start').click();
+  await page.waitForSelector('.ls');
+  await page.click('.ls-controls .btn-primary');
+  await page.waitForSelector('.ls .ky-knob');
+  await page.waitForTimeout(150);
+  await keyCode(page, CODE.E);
+  await page.waitForFunction(() => document.querySelector('.ls-main')?.getAttribute('data-step-key') === '1', null, { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.kt-sheet[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.kt-sheet[open]'));
+  check((await page.locator('.ls').count()) === 1, 'Esc in der Rückfrage bleibt in der Lektion');
+  await page.goBack();
+  await page.waitForSelector('.kt-sheet[open]');
+  check(page.url() === URL, 'Zurück bleibt in der App und fragt nach');
+  await shot('lektion-rueckfrage');
+  await page.locator('.kt-sheet[open] .btn', { hasText: 'Aufhören' }).click();
+  await page.waitForFunction(() => !document.querySelector('.ls'));
+  await page.waitForTimeout(200);
+  check(page.url() === URL && (await page.locator('.co-route').count()) === 1, 'nach dem Aufhören steht wieder die Kursliste da');
+
   /* ---------- Üben ---------- */
   step('Üben');
   await goTab('Üben');
@@ -325,6 +349,31 @@ async function runApp(browser, view) {
   await page.waitForTimeout(200);
   await shot('ueben-stand');
   check((await page.locator('.pr-chars .ls-charbtn').count()) >= 2, 'Stand zeigt die geübten Zeichen');
+
+  /* ---------- Senden: Die Rückmeldung erscheint unter dem Finger und nimmt deshalb kurz nichts an ---------- */
+  step('Schutz der Rückmeldung');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole('radio', { name: 'Senden' }).click();
+  await page.locator('.pr-go .btn-primary').click();
+  await page.waitForSelector('.ls .ky-knob:not([disabled])');
+  await page.waitForTimeout(200);
+  await keyCode(page, '......');
+  await page.waitForSelector('.ls-fb');
+  await page.locator('.ls-fb-actions .btn').first().evaluate((el) => el.click());
+  await page.waitForTimeout(100);
+  check((await page.locator('.ls-fb').count()) === 1 && (await page.locator('.ls-main').getAttribute('data-step-key')) === '0', 'Weiter direkt nach dem Erscheinen bleibt wirkungslos');
+  await page.waitForTimeout(800);
+  await noOverflow(page, 'Rückmeldung Senden');
+  await shot('senden-falsch');
+  const fbBoard = await page.locator('.ls-board-in').boundingBox();
+  check(fbBoard.width >= (mobile ? 250 : 400), `Karte bleibt neben der Rückmeldung groß (${Math.round(fbBoard.width)} px)`);
+  await page.locator('.ls-fb-actions .btn').first().click();
+  await page.waitForFunction(() => document.querySelector('.ls-main')?.getAttribute('data-step-key') !== '0');
+  await page.locator('.ls-head .kt-iconbtn').click();
+  await page.locator('.kt-sheet[open] .btn', { hasText: 'Aufhören' }).click();
+  await page.waitForFunction(() => !document.querySelector('.ls'));
+  // Der Ablauf räumt seinen Verlaufseintrag auf; erst danach neu laden.
+  await page.waitForTimeout(300);
 
   /* ---------- Neuladen: Einstellungen und Fortschritt bleiben ---------- */
   step('Neuladen');
@@ -350,9 +399,11 @@ async function runApp(browser, view) {
       return keys.length;
     });
     check(cached >= 8, `Cache enthält die Dateien der App (${cached})`);
+    // Ein Abstecher zu einer anderen Datei darf die gespeicherte App-Hülle nicht überschreiben.
+    await page.goto(URL + 'icon.svg');
     offline = true;
     await ctx.setOffline(true);
-    await page.reload();
+    await page.goto(URL);
     await page.waitForSelector('.ex-board .bd', { timeout: 10000 });
     await page.click('.ex-board [aria-label^="K:"]');
     await page.waitForFunction(() => document.querySelector('.ex-big')?.textContent === 'K');

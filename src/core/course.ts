@@ -56,7 +56,7 @@ export const LESSONS: Lesson[] = [
     'ET',
     [
       'Die zwei kürzesten Zeichen: ein Punkt, ein Strich. Häufige Buchstaben bekamen kurze Codes, und E ist der häufigste.',
-      'The two shortest characters: one dit, one dah. E and T are also the most common letters in English.',
+      'The two shortest characters: one dot, one dash. E and T are also the most common letters in English.',
     ],
     ['TEE', 'TEE'],
   ),
@@ -74,7 +74,7 @@ export const LESSONS: Lesson[] = [
     'IM',
     [
       'I sind zwei Punkte, M zwei Striche. Beide gehen einfach einen Schritt weiter als E und T.',
-      'I is two dits, M is two dahs. Each simply goes one step further than E and T.',
+      'I is two dots, M is two dashes. Each simply goes one step further than E and T.',
     ],
     ['MITTE', 'TIME'],
   ),
@@ -83,7 +83,7 @@ export const LESSONS: Lesson[] = [
     'SR',
     [
       'Drei Punkte kennst du aus SOS: Das ist das S. R ist kurz-lang-kurz, ein A mit einem Punkt dahinter.',
-      'You know three dits from SOS: that is S. R is short-long-short, an A with one more dit.',
+      'You know three dots from SOS: that is S. R is short-long-short, an A with one more dot.',
     ],
     ['STERN', 'STREAM'],
   ),
@@ -92,7 +92,7 @@ export const LESSONS: Lesson[] = [
     'OD',
     [
       'O sind drei Striche, die Mitte von SOS. Mit O und D kannst du schon MORSE und RADIO senden.',
-      'O is three dahs, the middle of SOS. With O and D you can already send MORSE and RADIO.',
+      'O is three dashes, the middle of SOS. With O and D you can already send MORSE and RADIO.',
     ],
     ['MORSE', 'MORSE'],
   ),
@@ -101,7 +101,7 @@ export const LESSONS: Lesson[] = [
     'UK',
     [
       'U ist ein S, dessen letzter Punkt zum Strich wird. K ist lang-kurz-lang und heißt im Funk: Bitte senden.',
-      'U is an S whose last dit becomes a dah. K is long-short-long, and on the air it means: go ahead.',
+      'U is an S whose last dot becomes a dash. K is long-short-long, and on the air it means: go ahead.',
     ],
     ['MUSIK', 'DUSK'],
   ),
@@ -119,7 +119,7 @@ export const LESSONS: Lesson[] = [
     'HL',
     [
       'H sind vier Punkte, einer mehr als S. L ist ein R mit einem Punkt mehr: kurz-lang-kurz-kurz.',
-      'H is four dits, one more than S. L is an R with one more dit: short-long-short-short.',
+      'H is four dots, one more than S. L is an R with one more dot: short-long-short-short.',
     ],
     ['HALLO', 'HELLO'],
   ),
@@ -128,7 +128,7 @@ export const LESSONS: Lesson[] = [
     'FP',
     [
       'F ist kurz-kurz-lang-kurz, rückwärts gesendet ein L. Bei P stehen zwei Striche zwischen zwei Punkten.',
-      'F is short-short-long-short, an L sent backwards. P is two dahs between two dits.',
+      'F is short-short-long-short, an L sent backwards. P is two dashes between two dots.',
     ],
     ['PFAD', 'HELPFUL'],
   ),
@@ -137,7 +137,7 @@ export const LESSONS: Lesson[] = [
     'BV',
     [
       'B ist ein Strich mit drei Punkten, V sind drei Punkte mit einem Strich. V klingt wie der Anfang von Beethovens Fünfter.',
-      'B is a dah and three dits, V is three dits and a dah. V sounds like the opening of Beethoven’s Fifth.',
+      'B is a dash and three dots, V is three dots and a dash. V sounds like the opening of Beethoven’s Fifth.',
     ],
     ['BRAVO', 'BRAVO'],
   ),
@@ -146,7 +146,7 @@ export const LESSONS: Lesson[] = [
     'CJ',
     [
       'C schaukelt: lang-kurz-lang-kurz. J ist ein Punkt, dem drei Striche folgen.',
-      'C rocks back and forth: long-short-long-short. J is one dit followed by three dahs.',
+      'C rocks back and forth: long-short-long-short. J is one dot followed by three dashes.',
     ],
     ['CODE', 'CODE'],
   ),
@@ -155,7 +155,7 @@ export const LESSONS: Lesson[] = [
     'ZY',
     [
       'Z sind zwei Striche und zwei Punkte. Y ist ein K mit einem Strich mehr: lang-kurz-lang-lang.',
-      'Z is two dahs and two dits. Y is a K with one more dah: long-short-long-long.',
+      'Z is two dashes and two dots. Y is a K with one more dash: long-short-long-long.',
     ],
     ['ZYKLUS', 'BREEZY'],
   ),
@@ -173,8 +173,8 @@ export const LESSONS: Lesson[] = [
     chars: ['1', '2', '3', '4', '5'],
     title: ['Ziffern 1 bis 5', 'Digits 1 to 5'],
     insight: [
-      'Jede Ziffer hat fünf Zeichen. Bei 1 bis 5 zählst du die Punkte am Anfang, der Rest sind Striche.',
-      'Every digit has five symbols. For 1 to 5, count the dits at the start; the rest are dahs.',
+      'Jede Ziffer besteht aus fünf Punkten und Strichen. Bei 1 bis 5 zählst du die Punkte am Anfang, der Rest sind Striche.',
+      'Every digit has five symbols. For 1 to 5, count the dots at the start; the rest are dashes.',
     ],
     finale: ['112', '42'],
     kind: 'digits',
@@ -185,7 +185,7 @@ export const LESSONS: Lesson[] = [
     title: ['Ziffern 6 bis 0', 'Digits 6 to 0'],
     insight: [
       'Ab der 6 dreht es sich um: 6 bis 9 beginnen mit ein bis vier Strichen, der Rest sind Punkte. Die 0 sind fünf Striche.',
-      'From 6 on it flips: 6 to 9 start with one to four dahs, the rest are dits. 0 is five dahs.',
+      'From 6 on it flips: 6 to 9 start with one to four dashes, the rest are dots. 0 is five dashes.',
     ],
     finale: ['1844', '1844'],
     kind: 'digits',
@@ -195,10 +195,10 @@ export const LESSONS: Lesson[] = [
     chars: ['.', ',', '?'],
     title: ['Satzzeichen', 'Punctuation'],
     insight: [
-      'Satzzeichen haben sechs Zeichen. Der Punkt ist dreimal kurz-lang, wie drei A ohne Pause dazwischen.',
+      'Satzzeichen bestehen aus sechs Punkten und Strichen. Der Punkt am Satzende ist dreimal kurz-lang, wie drei A ohne Pause dazwischen.',
       'Punctuation marks have six symbols. The full stop is short-long three times, like three As with no gap between them.',
     ],
-    finale: ['SOS', 'SOS'],
+    finale: ['SOS?', 'SOS?'],
     kind: 'punct',
   },
   {
@@ -207,7 +207,7 @@ export const LESSONS: Lesson[] = [
     title: ['Umlaute und CH', 'Umlauts and CH'],
     insight: [
       'Ä, Ö, Ü und CH besetzen die vier Plätze, die im äußeren Ring noch frei waren. CH sind vier Striche.',
-      'Ä, Ö, Ü and CH take the four spots that were still free on the outer ring. CH is four dahs.',
+      'Ä, Ö, Ü and CH take the four spots that were still free on the outer ring. CH is four dashes.',
     ],
     finale: ['GLÜCK', 'GLÜCK'],
     only: 'de',

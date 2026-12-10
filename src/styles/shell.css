@@ -256,6 +256,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
+  white-space: nowrap;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   color: var(--ivory-dim);
@@ -281,6 +282,14 @@
   height: 7px;
   border: 1px solid var(--line);
   border-top: 0;
+}
+
+@media (max-width: 400px) {
+  .sh-time {
+    --sh-u: 9px;
+    grid-template-columns: minmax(0, 9.5rem) 1fr;
+    column-gap: var(--s3);
+  }
 }
 
 .sh-reset {

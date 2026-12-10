@@ -70,6 +70,7 @@
 }
 
 .ls-prompt {
+  grid-row: 1;
   min-width: 0;
 }
 
@@ -78,6 +79,7 @@
   container-type: size;
   display: grid;
   place-items: center;
+  grid-row: 2;
   min-width: 0;
   min-height: 0;
 }
@@ -88,6 +90,7 @@
 }
 
 .ls-controls {
+  grid-row: 3;
   display: flex;
   flex-direction: column;
   gap: var(--s2);
@@ -344,11 +347,98 @@
   min-height: 44px;
 }
 
+.ls-cmp-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+/* Name eines Satzzeichens oder „kein Zeichen“, direkt unter der Bezeichnung */
+.ls-cmp-name {
+  color: var(--ivory);
+  font-size: 0.75rem;
+}
+
 .ls-cmp-ch {
+  justify-self: start;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.625rem;
   line-height: 1;
+}
+
+.ls-cmp-ch-s {
+  font-size: 1.1875rem;
+}
+
+/* Die Marken dürfen umbrechen, statt unter die Abspieltaste zu laufen. */
+.ls-cmp-marks {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.ls-cmp-marks-xs {
+  --cm: 6px;
+}
+
+.ls-nochar {
+  display: block;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--wrong);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* ---------- Satzzeichen als Taste mit Namen ---------- */
+
+.ls-cap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ls-keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2em;
+  height: 1.2em;
+  padding: 0 0.1em;
+  border: 2px solid var(--brass);
+  border-radius: 0.18em;
+  background: var(--ground-2);
+}
+
+.ls-keycap-s {
+  border-width: 1.5px;
+}
+
+.ls-cap-name {
+  color: var(--ivory-dim);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Schaltflächen, die dort erscheinen, wo eben noch getastet wurde, nehmen kurz nichts an. */
+.ls-wait {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* Hilfe nach mehreren Fehlversuchen am selben Zeichen */
+.ls-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.ls-help-skip {
+  align-self: center;
 }
 
 .ls-tip {
@@ -378,7 +468,7 @@
 .ls-intro {
   display: flex;
   align-items: center;
-  gap: var(--s5);
+  gap: var(--s4);
   min-height: 92px;
 }
 
@@ -422,6 +512,10 @@
   font-weight: 600;
   font-size: 1.0625rem;
   line-height: 1.1;
+}
+
+.ls-mn-rule {
+  line-height: 1.3;
 }
 
 .ls-mn-dit {
@@ -609,15 +703,17 @@
 }
 
 .ls-conf-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(2.75rem, auto);
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--s2);
+  max-width: 30rem;
 }
 
 .ls-conf-btn {
   gap: 10px;
-  padding: 0 var(--s3);
+  min-width: 0;
+  padding: 0 var(--s2);
   border-color: var(--line);
 }
 
@@ -629,6 +725,18 @@
 
 .ls-conf-n {
   margin-left: var(--s1);
+  white-space: nowrap;
+}
+
+/* Schmal: Buchstabe und Marken genügen, sonst passt das Paar nicht in eine Zeile. */
+@media (max-width: 400px) {
+  .ls-conf-btn {
+    gap: var(--s2);
+  }
+
+  .ls-conf-icon {
+    display: none;
+  }
 }
 
 /* ---------- Auswertung ---------- */
@@ -700,6 +808,18 @@
   }
 }
 
+/* Rückmeldung zum Senden auf dem Telefon: knapper gesetzt, damit die Karte groß bleibt. */
+@media (max-height: 820px) and (max-width: 899px) {
+  .ls-prompt-dup {
+    display: none;
+  }
+
+  .ls-fb-tx {
+    gap: 6px;
+    padding: var(--s2) var(--s3) var(--s3);
+  }
+}
+
 /* ---------- Breit: Karte links, Aufgabe und Bedienung rechts ---------- */
 
 @media (min-width: 900px) {
@@ -752,6 +872,52 @@
 
   .ls-word {
     font-size: 2.75rem;
+  }
+}
+
+/* ---------- Telefon quer: Karte links, Aufgabe und Taste rechts, beides zugleich im Blick ---------- */
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
+  .ls-step {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'board prompt'
+      'board controls';
+    column-gap: var(--s4);
+    row-gap: var(--s2);
+  }
+
+  .ls-board {
+    grid-area: board;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: calc(100dvh - 64px - var(--safe-t) - var(--safe-b));
+    min-height: 180px;
+  }
+
+  .ls-prompt {
+    grid-area: prompt;
+  }
+
+  .ls-controls {
+    grid-area: controls;
+    justify-content: flex-start;
+  }
+
+  .ls-key .ky-stage {
+    width: 128px;
+    height: 128px;
+  }
+
+  .ls-key .ky-caption {
+    display: none;
+  }
+
+  .ls-intro {
+    min-height: 0;
   }
 }
 
