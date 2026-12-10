@@ -1,0 +1,215 @@
+/** Die Karte: der Morse-Baum als Ringplan. Lampen leuchten den Weg zu jedem Zeichen. */
+
+import { useEffect, useState } from 'preact/hooks';
+import { TREE_CODES, decode, prefixes, type Lang } from '../core/morse';
+import { CENTER, RING_R, VIEW, edgePath, nodePos } from '../core/layout';
+
+export interface BoardProps {
+  lang: Lang;
+  /** Codes der leuchtenden Knoten */
+  lit?: string[];
+  /** Code des Knotens, dessen Ton gerade klingt */
+  sounding?: string | null;
+  /** Position beim eigenen Tasten als Code-Anfang, '' = Antenne */
+  cursor?: string | null;
+  /** Zielcode: sein Weg wird gestrichelt angezeigt */
+  hint?: string | null;
+  /** Antippbare Zeichen, null = alle */
+  enabled?: Set<string> | null;
+  /** Bereits eingeführte Zeichen, null = alle */
+  known?: Set<string> | null;
+  marks?: Record<string, 'ok' | 'bad'>;
+  onPick?: (ch: string, code: string) => void;
+  /** Einmalige Einschalt-Animation */
+  powerUp?: boolean;
+  class?: string;
+}
+
+const NODES = TREE_CODES.map((code) => ({
+  code,
+  pos: nodePos(code),
+  d: edgePath(code),
+  dah: code.endsWith('-'),
+  depth: code.length,
+}));
+
+const BY_CODE = new Map(NODES.map((n) => [n.code, n]));
+
+const LABEL = {
+  de: { board: 'Morse-Baum', antenna: 'Antenne', ok: 'richtig', bad: 'falsch' },
+  en: { board: 'Morse tree', antenna: 'Antenna', ok: 'correct', bad: 'wrong' },
+};
+
+const say = (code: string) =>
+  code
+    .split('')
+    .map((s) => (s === '-' ? 'dah' : 'dit'))
+    .join(' ');
+
+/** Umriss in Knotenform: Kreis für Punkt, radial liegender Balken für Strich. */
+function Outline({ dah, angle, grow, class: cls }: { dah: boolean; angle: number; grow: number; class: string }) {
+  if (!dah) return <circle class={cls} r={13 + grow} />;
+  const w = 22 + 2 * grow;
+  const h = 34 + 2 * grow;
+  return <rect class={cls} x={-w / 2} y={-h / 2} width={w} height={h} rx={w / 2} transform={`rotate(${angle})`} />;
+}
+
+export function Board(props: BoardProps) {
+  const { lang, sounding = null, cursor = null, hint = null, enabled = null, known = null, marks, onPick } = props;
+  const lit = new Set(props.lit ?? []);
+  const trail = new Set(cursor ? prefixes(cursor) : []);
+  const hintPath = new Set(hint ? prefixes(hint) : []);
+  const t = LABEL[lang];
+
+  // Die Einschalt-Klasse wird nach dem Ablauf entfernt, damit sie spätere Zustände nicht überlagert.
+  const [power, setPower] = useState(!!props.powerUp);
+  useEffect(() => {
+    if (!power) return;
+    const id = window.setTimeout(() => setPower(false), 1500);
+    return () => window.clearTimeout(id);
+  }, [power]);
+
+  const cursorNode = cursor === '' ? { pos: { x: CENTER, y: CENTER, angle: 0 }, dah: false } : cursor ? BY_CODE.get(cursor) : undefined;
+
+  return (
+    <svg
+      class={`bd${power ? ' bd-pu' : ''}${sounding ? ' bd-live' : ''}${props.class ? ' ' + props.class : ''}`}
+      viewBox={`0 0 ${VIEW} ${VIEW}`}
+      role="group"
+      aria-label={t.board}
+    >
+      <defs>
+        <radialGradient id="bd-glow-dit">
+          <stop offset="0" stop-color="#84e6d6" stop-opacity="0.7" />
+          <stop offset="0.45" stop-color="#84e6d6" stop-opacity="0.28" />
+          <stop offset="1" stop-color="#84e6d6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="bd-glow-dah">
+          <stop offset="0" stop-color="#ffb23f" stop-opacity="0.7" />
+          <stop offset="0.45" stop-color="#ffb23f" stop-opacity="0.28" />
+          <stop offset="1" stop-color="#ffb23f" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <circle class="bd-face" cx={CENTER} cy={CENTER} r={CENTER - 0.5} />
+
+      {RING_R.slice(1).map((r) => (
+        <circle key={r} class="bd-ring" cx={CENTER} cy={CENTER} r={r} />
+      ))}
+      <g class="bd-nums" aria-hidden="true">
+        {RING_R.slice(1).map((r, i) => (
+          <g key={r} transform={`translate(${CENTER} ${CENTER + r})`}>
+            <circle class="bd-num-bg" r="6.5" />
+            <text class="bd-num" dy="2.9">
+              {i + 1}
+            </text>
+          </g>
+        ))}
+      </g>
+
+      <g aria-hidden="true">
+        {NODES.map((n) => (
+          <path key={n.code} class="bd-edge" d={n.d} pathLength={1} style={{ '--k': n.depth }} />
+        ))}
+        {NODES.map((n) => (trail.has(n.code) ? <path key={n.code} class="bd-trail" d={n.d} /> : null))}
+        {NODES.map((n) => (
+          <path
+            key={n.code}
+            class={`bd-edge-lit ${n.dah ? 'bd-edge-dah' : 'bd-edge-dit'}${lit.has(n.code) ? ' bd-edge-on' : ''}`}
+            d={n.d}
+            pathLength={1}
+          />
+        ))}
+        {NODES.map((n) => (hintPath.has(n.code) ? <path key={n.code} class="bd-hint" d={n.d} /> : null))}
+      </g>
+
+      <g aria-hidden="true">
+        {NODES.map((n) => (
+          <circle
+            key={n.code}
+            class={`bd-bloom${lit.has(n.code) ? ' bd-bloom-on' : ''}${sounding === n.code ? ' bd-bloom-snd' : ''}`}
+            cx={n.pos.x}
+            cy={n.pos.y}
+            r={n.dah ? 34 : 30}
+            fill={`url(#bd-glow-${n.dah ? 'dah' : 'dit'})`}
+          />
+        ))}
+      </g>
+
+      <g class="bd-antenna" transform={`translate(${CENTER} ${CENTER})`} role="img" aria-label={t.antenna}>
+        <circle class="bd-mast" r="11" />
+        <path class="bd-mast-glyph" d="M0 6.5V-6M0 -0.5L-5 -6M0 -0.5L5 -6" />
+      </g>
+
+      {NODES.map((n) => {
+        const ch = decode(n.code, lang);
+        const at = `translate(${n.pos.x.toFixed(2)} ${n.pos.y.toFixed(2)})`;
+        if (!ch) {
+          return (
+            <g key={n.code} transform={at} aria-hidden="true">
+              <g class="bd-node-in" style={{ '--k': n.depth }}>
+                <circle class="bd-junction" r="2.6" />
+              </g>
+            </g>
+          );
+        }
+        const isLit = lit.has(n.code);
+        const can = !!onPick && (!enabled || enabled.has(ch));
+        const off = !!enabled && !enabled.has(ch);
+        const unknown = !!known && !known.has(ch);
+        const mark = marks?.[ch];
+        const cls =
+          `bd-node ${n.dah ? 'bd-dah' : 'bd-dit'}` +
+          (isLit ? ' bd-lit' : '') +
+          (sounding === n.code ? ' bd-snd' : '') +
+          (can ? ' bd-tap' : '') +
+          (off ? ' bd-off' : '') +
+          (unknown ? ' bd-unknown' : '');
+        const label = `${ch}: ${say(n.code)}${mark ? `, ${t[mark]}` : ''}`;
+        const interactive = can
+          ? {
+              role: 'button' as const,
+              tabindex: 0,
+              onClick: () => onPick!(ch, n.code),
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (!e.repeat) onPick!(ch, n.code);
+                }
+              },
+            }
+          : { role: 'img' as const };
+        return (
+          <g key={n.code} class={cls} transform={at} aria-label={label} {...interactive}>
+            <g class="bd-node-in" style={{ '--k': n.depth }}>
+              {n.dah ? (
+                <rect class="bd-glass" x="-11" y="-17" width="22" height="34" rx="11" transform={`rotate(${n.pos.angle})`} />
+              ) : (
+                <circle class="bd-glass" r="13" />
+              )}
+              <text class={`bd-letter${ch.length > 1 ? ' bd-letter-s' : ''}`} dy={ch.length > 1 ? 3.7 : /[ÄÖÜ]/.test(ch) ? 6 : 5.3}>
+                {ch}
+              </text>
+              {hint === n.code && <Outline dah={n.dah} angle={n.pos.angle} grow={4} class="bd-hint-ring" />}
+              {mark && <Outline dah={n.dah} angle={n.pos.angle} grow={3.5} class={`bd-mark bd-mark-${mark}`} />}
+              {mark && (
+                <g transform="translate(12 -13)">
+                  <circle class={`bd-badge-${mark}`} r="6.5" />
+                  <path class="bd-badge-glyph" d={mark === 'ok' ? 'M-3 0.2L-0.9 2.4L3.1 -2.2' : 'M-2.4 -2.4L2.4 2.4M2.4 -2.4L-2.4 2.4'} />
+                </g>
+              )}
+            </g>
+            <Outline dah={n.dah} angle={n.pos.angle} grow={5} class="bd-focus" />
+            {can && <circle class="bd-hit" r="21" />}
+          </g>
+        );
+      })}
+
+      {cursorNode && (
+        <g transform={`translate(${cursorNode.pos.x.toFixed(2)} ${cursorNode.pos.y.toFixed(2)})`} aria-hidden="true">
+          <Outline dah={cursorNode.dah} angle={cursorNode.pos.angle} grow={cursor === '' ? 1.5 : 4} class="bd-cursor" />
+        </g>
+      )}
+    </svg>
+  );
+}

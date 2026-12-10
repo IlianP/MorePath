@@ -1,0 +1,130 @@
+/** Rahmen der App: Kopfzeile, drei Bereiche, Einstellungen. */
+
+import { useEffect } from 'preact/hooks';
+import './styles/shell.css';
+import { settings, setSetting } from './core/store';
+import { stopPlayback } from './core/audio';
+import { strings } from './i18n';
+import { CourseScreen } from './ui/Course';
+import { Explore } from './ui/Explore';
+import { PracticeScreen } from './ui/Practice';
+import { SettingsSheet, settingsOpen } from './ui/Settings';
+import { IconButton, Segmented } from './ui/kit';
+import { tab, type Tab } from './ui/shell';
+import { Wordmark } from './ui/Wordmark';
+
+const tr = strings({
+  map: ['Karte', 'Map'],
+  course: ['Kurs', 'Course'],
+  practice: ['Üben', 'Practice'],
+  nav: ['Bereiche', 'Sections'],
+  lang: ['Sprache', 'Language'],
+  settings: ['Einstellungen', 'Settings'],
+  skip: ['Zum Inhalt springen', 'Skip to content'],
+});
+
+const TABS: Tab[] = ['map', 'course', 'practice'];
+
+/** Kleine Zeichen für die Leiste: Ringkarte, Strecke mit Stationen, Taste. */
+function TabGlyph({ name }: { name: Tab }) {
+  return (
+    <svg class="sh-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {name === 'map' && (
+        <>
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="1.6" class="sh-glyph-fill" />
+          <path d="M12 12H6.5M12 12h5.5" />
+        </>
+      )}
+      {name === 'course' && (
+        <>
+          <path d="M7 4.500v15" />
+          <circle cx="7" cy="6" r="2.2" class="sh-glyph-fill" />
+          <circle cx="7" cy="12" r="2.2" class="sh-glyph-fill" />
+          <circle cx="7" cy="18" r="2.2" />
+          <path d="M12.5 6h7M12.5 12h7M12.5 18h4.5" />
+        </>
+      )}
+      {name === 'practice' && (
+        <>
+          <path d="M3.5 18.500h17" />
+          <path d="M5.5 14.500h13" />
+          <path d="M14.5 14.500V9.5" />
+          <rect x="11" y="5.5" width="7" height="4" rx="2" class="sh-glyph-fill" />
+          <path d="M7.5 14.500v4" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function Tabs({ place }: { place: 'top' | 'bottom' }) {
+  const current = tab.value;
+  return (
+    <nav class={`sh-nav sh-nav-${place}`} aria-label={tr('nav')}>
+      {TABS.map((t) => (
+        <button
+          key={t}
+          type="button"
+          class={`sh-tab${current === t ? ' sh-tab-on' : ''}`}
+          aria-current={current === t ? 'page' : undefined}
+          onClick={() => {
+            if (tab.value === t) return;
+            stopPlayback();
+            tab.value = t;
+            window.scrollTo(0, 0);
+          }}
+        >
+          <TabGlyph name={t} />
+          <span>{tr(t)}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export function App() {
+  const lang = settings.value.lang;
+  const current = tab.value;
+
+  // Der Seitentitel folgt der Sprache.
+  useEffect(() => {
+    document.title = lang === 'de' ? 'MorePath – Morse lernen, Punkt für Strich' : 'MorePath – learn Morse code, dot by dash';
+  }, [lang]);
+
+  return (
+    <div class="sh">
+      <a class="sh-skip" href="#inhalt">
+        {tr('skip')}
+      </a>
+      <header class="sh-head">
+        <div class="sh-head-in">
+          <h1 class="sh-brand">
+            <Wordmark />
+          </h1>
+          <Tabs place="top" />
+          <div class="sh-tools">
+            <Segmented
+              compact
+              label={tr('lang')}
+              value={lang}
+              onChange={(v) => setSetting('lang', v)}
+              options={[
+                { value: 'de', label: 'DE' },
+                { value: 'en', label: 'EN' },
+              ]}
+            />
+            <IconButton icon="gear" label={tr('settings')} onClick={() => (settingsOpen.value = true)} />
+          </div>
+        </div>
+      </header>
+      <main class="sh-main" id="inhalt" tabIndex={-1}>
+        {current === 'map' && <Explore />}
+        {current === 'course' && <CourseScreen />}
+        {current === 'practice' && <PracticeScreen />}
+      </main>
+      <Tabs place="bottom" />
+      <SettingsSheet />
+    </div>
+  );
+}

@@ -1,0 +1,244 @@
+import { describe, expect, it } from 'vitest';
+import { CODE, DIGITS, LETTERS, TREE_CODES, UMLAUTS, decode, didah, prefixes, tokenize } from '../src/core/morse';
+import { CENTER, RING_R, edgePath, nodePos } from '../src/core/layout';
+import { MNEMONICS, mnemonic } from '../src/core/mnemonics';
+import { buildTimeline, classify, keyTiming, pace, rhythm, unit, type Mark } from '../src/core/timing';
+
+describe('Morse-Tabelle', () => {
+  it('hat eindeutige, gültige Codes', () => {
+    const codes = Object.values(CODE);
+    expect(new Set(codes).size).toBe(codes.length);
+    for (const c of codes) expect(c).toMatch(/^[.-]{1,6}$/);
+    expect(Object.keys(LETTERS)).toHaveLength(26);
+    expect(Object.keys(DIGITS)).toHaveLength(10);
+  });
+
+  it('kennt die bekannten Codes', () => {
+    expect(CODE.S + CODE.O + CODE.S).toBe('...---...');
+    expect(CODE.P).toBe('.--.');
+    expect(CODE.Q).toBe('--.-');
+    expect(CODE['5']).toBe('.....');
+    expect(CODE['0']).toBe('-----');
+    expect(CODE['?']).toBe('..--..');
+  });
+
+  it('folgt bei Ziffern dem Zählmuster', () => {
+    for (let d = 1; d <= 5; d++) expect(DIGITS[String(d)]).toBe('.'.repeat(d) + '-'.repeat(5 - d));
+    for (let d = 6; d <= 9; d++) expect(DIGITS[String(d)]).toBe('-'.repeat(d - 5) + '.'.repeat(10 - d));
+  });
+
+  it('belegt jeden Baumknoten bis Tiefe 3 mit einem Buchstaben', () => {
+    const byCode = new Map(Object.entries(LETTERS).map(([ch, c]) => [c, ch]));
+    for (const code of TREE_CODES.filter((c) => c.length <= 3)) expect(byCode.has(code), code).toBe(true);
+  });
+
+  it('füllt Ring 4 mit Buchstaben und deutschen Zusatzzeichen vollständig', () => {
+    expect(TREE_CODES).toHaveLength(30);
+    const all = new Set([...Object.values(LETTERS), ...Object.values(UMLAUTS)]);
+    for (const code of TREE_CODES) expect(all.has(code), code).toBe(true);
+    expect(all.size).toBe(30);
+  });
+
+  it('dekodiert sprachabhängig', () => {
+    expect(decode('.-', 'en')).toBe('A');
+    expect(decode('----', 'de')).toBe('CH');
+    expect(decode('----', 'en')).toBeNull();
+    expect(decode('.-.-', 'en')).toBeNull();
+    expect(decode('......', 'de')).toBeNull();
+    for (const [ch, code] of Object.entries(CODE)) expect(decode(code, 'de')).toBe(ch);
+  });
+
+  it('bildet Wegstationen und Sprechweise', () => {
+    expect(prefixes('.--.')).toEqual(['.', '.-', '.--', '.--.']);
+    expect(didah('.--.')).toBe('di-dah-dah-dit');
+    expect(didah('-')).toBe('dah');
+    expect(didah('.')).toBe('dit');
+  });
+});
+
+describe('tokenize', () => {
+  it('zerlegt Text und fasst Leerraum zusammen', () => {
+    const t = tokenize('  so  s ', 'en');
+    expect(t.map((x) => x.ch)).toEqual(['S', 'O', ' ', 'S']);
+    expect(t[2].space).toBe(true);
+    expect(t[0].code).toBe('...');
+  });
+
+  it('schreibt ß als SS und Umlaute im Englischen um', () => {
+    expect(tokenize('Maß', 'de').map((x) => x.ch).join('')).toBe('MASS');
+    expect(tokenize('Tür', 'de').map((x) => x.code)).toEqual(['-', '..--', '.-.']);
+    expect(tokenize('Tür', 'en').map((x) => x.ch).join('')).toBe('TUER');
+  });
+
+  it('markiert Unbekanntes mit code null', () => {
+    const t = tokenize('A#1.', 'en');
+    expect(t.map((x) => x.code)).toEqual(['.-', null, '.----', '.-.-.-']);
+  });
+});
+
+describe('Ring-Layout', () => {
+  const pts = TREE_CODES.map((code) => ({ code, ...nodePos(code) }));
+
+  it('hat 30 verschiedene Positionen mit genug Abstand', () => {
+    expect(pts).toHaveLength(30);
+    let min = Infinity;
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) min = Math.min(min, Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y));
+    expect(min).toBeGreaterThanOrEqual(30);
+    for (const p of pts) expect(Math.hypot(p.x - CENTER, p.y - CENTER)).toBeGreaterThanOrEqual(30);
+  });
+
+  it('legt den Ring nach der Zeichenzahl fest und bleibt im Bild', () => {
+    for (const p of pts) {
+      expect(Math.hypot(p.x - CENTER, p.y - CENTER)).toBeCloseTo(RING_R[p.code.length], 6);
+      expect(p.x).toBeGreaterThan(0);
+      expect(p.x).toBeLessThan(360);
+    }
+  });
+
+  it('Punkt links, Strich rechts, dann Punkt oben und Strich unten', () => {
+    const at = (ch: string) => nodePos(CODE[ch]);
+    expect(at('E').x).toBeLessThan(CENTER);
+    expect(at('T').x).toBeGreaterThan(CENTER);
+    expect(at('E').y).toBeCloseTo(CENTER, 6);
+    expect(at('I').y).toBeLessThan(at('A').y);
+    expect(at('N').y).toBeLessThan(at('M').y);
+    expect(at('H').y).toBeLessThan(CENTER);
+    expect(at('H').x).toBeLessThan(CENTER);
+    expect(at('CH').y).toBeGreaterThan(CENTER);
+    expect(at('CH').x).toBeGreaterThan(CENTER);
+    for (const code of TREE_CODES) expect(Math.sign(nodePos(code).x - CENTER)).toBe(code[0] === '.' ? -1 : 1);
+  });
+
+  it('setzt Spiegelbilder genau gegenüber', () => {
+    for (const code of TREE_CODES) {
+      const inv = code.replace(/[.-]/g, (s) => (s === '.' ? '-' : '.'));
+      const a = nodePos(code);
+      const b = nodePos(inv);
+      expect(a.x + b.x).toBeCloseTo(2 * CENTER, 6);
+      expect(a.y + b.y).toBeCloseTo(2 * CENTER, 6);
+    }
+  });
+
+  it('zeichnet Leitungen vom Elternknoten zum Knoten', () => {
+    for (const code of TREE_CODES) {
+      const d = edgePath(code);
+      const parent = nodePos(code.slice(0, -1));
+      const child = nodePos(code);
+      expect(d.startsWith(`M${parent.x.toFixed(2)} ${parent.y.toFixed(2)}`)).toBe(true);
+      expect(d.endsWith(`${child.x.toFixed(2)} ${child.y.toFixed(2)}`)).toBe(true);
+      expect(d).not.toContain('NaN');
+    }
+  });
+});
+
+describe('Merkwörter', () => {
+  it('haben je Zeichen des Codes eine Silbe', () => {
+    for (const lang of ['de', 'en'] as const)
+      for (const [ch, word] of Object.entries(MNEMONICS[lang])) {
+        expect(CODE[ch], `${lang} ${ch}`).toBeDefined();
+        expect(word.split('-'), `${lang} ${ch}`).toHaveLength(CODE[ch].length);
+        expect(mnemonic(ch, lang)).toEqual(word.split('-'));
+      }
+  });
+
+  it('Deutsch: Silbe mit O oder Ö ist ein Strich', () => {
+    for (const [ch, word] of Object.entries(MNEMONICS.de)) {
+      const code = word.split('-').map((s) => (/[oö]/i.test(s) ? '-' : '.')).join('');
+      expect(code, `${ch} ${word}`).toBe(CODE[ch]);
+    }
+  });
+
+  it('Englisch: groß geschriebene Silbe ist ein Strich', () => {
+    for (const [ch, word] of Object.entries(MNEMONICS.en)) {
+      const code = word
+        .split('-')
+        .map((s) => {
+          const upper = s === s.toUpperCase();
+          const lower = s === s.toLowerCase();
+          expect(upper || lower, `${ch} ${s}: gemischte Schreibweise`).toBe(true);
+          return upper ? '-' : '.';
+        })
+        .join('');
+      expect(code, `${ch} ${word}`).toBe(CODE[ch]);
+    }
+  });
+
+  it('decken alle Buchstaben ab', () => {
+    for (const ch of Object.keys(LETTERS)) {
+      expect(MNEMONICS.de[ch], ch).toBeTruthy();
+      expect(MNEMONICS.en[ch], ch).toBeTruthy();
+    }
+    for (const ch of Object.keys(UMLAUTS)) expect(MNEMONICS.de[ch], ch).toBeTruthy();
+    expect(mnemonic('1', 'de')).toBeNull();
+    expect(mnemonic('Ä', 'en')).toBeNull();
+  });
+
+  it('beginnen mit ihrem Buchstaben', () => {
+    for (const [ch, word] of Object.entries(MNEMONICS.de)) expect(word.toUpperCase().startsWith(ch), word).toBe(true);
+  });
+});
+
+describe('Zeitmaß', () => {
+  const paris = tokenize('PARIS', 'en');
+
+  it('PARIS dauert bei 20 WpM samt Wortpause 3 Sekunden', () => {
+    const p = pace(20, 20);
+    expect(unit(20)).toBeCloseTo(0.06, 10);
+    const tl = buildTimeline(paris, p);
+    expect(tl.total / p.u).toBeCloseTo(43, 6);
+    expect(tl.total + p.wordGap).toBeCloseTo(60 / 20, 6);
+  });
+
+  it('Farnsworth: Gesamtdauer entspricht dem effektiven Tempo', () => {
+    for (const [c, e] of [[15, 7], [20, 5], [18, 12], [25, 3]]) {
+      const p = pace(c, e);
+      expect(p.u).toBeCloseTo(1.2 / c, 10);
+      expect(p.letterGap).toBeGreaterThan(3 * p.u);
+      expect(p.wordGap / p.letterGap).toBeCloseTo(7 / 3, 6);
+      expect(buildTimeline(paris, p).total + p.wordGap).toBeCloseTo(60 / e, 6);
+    }
+  });
+
+  it('streckt nichts, wenn das Gesamttempo nicht langsamer ist', () => {
+    expect(pace(15, 15)).toEqual({ u: 0.08, letterGap: 3 * 0.08, wordGap: 7 * 0.08 });
+    expect(pace(15, 20).letterGap).toBeCloseTo(0.24, 10);
+  });
+
+  it('baut Töne und Zeichenspannen lückenlos auf', () => {
+    const p = pace(20, 20);
+    const tl = buildTimeline(tokenize('E T', 'en'), p);
+    expect(tl.tones).toHaveLength(2);
+    expect(tl.tones[1].start).toBeCloseTo(p.u + p.wordGap, 10);
+    expect(tl.chars.map((c) => c.token)).toEqual([0, 2]);
+    const a = buildTimeline(tokenize('A', 'en'), p);
+    expect(a.tones.map((t) => [t.sym, +(t.start / p.u).toFixed(3), +(t.dur / p.u).toFixed(3)])).toEqual([['.', 0, 1], ['-', 2, 3]]);
+    expect(a.total).toBeCloseTo(5 * p.u, 10);
+  });
+
+  it('überspringt unbekannte Zeichen', () => {
+    const tl = buildTimeline(tokenize('E#E', 'en'), pace(20, 20));
+    expect(tl.chars.map((c) => c.token)).toEqual([0, 2]);
+  });
+
+  it('ordnet Tastendrücke nach der Schwelle ein', () => {
+    const k = keyTiming(8);
+    expect(k.u).toBeCloseTo(0.15, 10);
+    expect(k.ditMax).toBeCloseTo(2 * k.u, 10);
+    expect(k.letterGap).toBeLessThan(k.wordGap);
+    expect(classify(k.u, k.ditMax)).toBe('.');
+    expect(classify(k.ditMax - 0.001, k.ditMax)).toBe('.');
+    expect(classify(k.ditMax, k.ditMax)).toBe('-');
+    expect(classify(3 * k.u, k.ditMax)).toBe('-');
+  });
+
+  it('bewertet den Rhythmus', () => {
+    const m = (sym: '.' | '-', dur: number): Mark => ({ start: 0, dur, sym });
+    expect(rhythm([m('.', 0.1), m('-', 0.3)])).toEqual({ ratio: expect.closeTo(3, 6), verdict: 'ok' });
+    expect(rhythm([m('.', 0.1), m('-', 0.16)]).verdict).toBe('dahShort');
+    expect(rhythm([m('.', 0.1), m('-', 0.7)]).verdict).toBe('dahLong');
+    expect(rhythm([m('.', 0.1), m('.', 0.1)])).toEqual({ ratio: null, verdict: 'none' });
+    expect(rhythm([])).toEqual({ ratio: null, verdict: 'none' });
+    expect(rhythm([m('.', 0.1), m('.', 0.2), m('-', 0.4), m('-', 0.5)]).ratio).toBeCloseTo(3, 6);
+  });
+});

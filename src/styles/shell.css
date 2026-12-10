@@ -1,0 +1,311 @@
+/* Rahmen: Kopfzeile, Bereichsleiste (unten am Telefon, oben am Schreibtisch), Einstellungen. */
+
+.sh {
+  --sh-head: 52px;
+  --sh-bar: 58px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-skip {
+  position: absolute;
+  left: var(--s3);
+  top: -80px;
+  z-index: 30;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+  background: var(--brass);
+  color: #24090f;
+  font-weight: 600;
+}
+
+.sh-skip:focus {
+  top: calc(var(--s2) + var(--safe-t));
+}
+
+.sh-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--safe-t) var(--safe-r) 0 var(--safe-l);
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+
+.sh-head-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  height: var(--sh-head);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 var(--s2) 0 var(--s4);
+}
+
+.sh-brand {
+  display: flex;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.sh-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.sh-main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 var(--safe-r) calc(var(--sh-bar) + var(--safe-b)) var(--safe-l);
+  outline: none;
+}
+
+/* ---------- Bereichsleiste ---------- */
+
+.sh-nav {
+  display: flex;
+}
+
+.sh-nav-top {
+  display: none;
+}
+
+.sh-nav-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: calc(var(--sh-bar) + var(--safe-b));
+  padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  background: var(--ground);
+  border-top: 1px solid var(--line);
+}
+
+.sh-tab {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ivory-dim);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  touch-action: manipulation;
+  transition: color 120ms;
+}
+
+.sh-tab:focus-visible {
+  outline-offset: -4px;
+}
+
+.sh-tab-on {
+  color: var(--ivory);
+  font-weight: 650;
+}
+
+/* Messingstrich als Zeiger: oben an der unteren Leiste, unten an der oberen. */
+.sh-tab-on::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 44px;
+  height: 2px;
+  margin-left: -22px;
+  border-radius: 1px;
+  background: var(--brass);
+}
+
+.sh-glyph {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sh-tab-on .sh-glyph {
+  stroke: var(--brass-hi);
+}
+
+.sh-glyph-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sh-tab-on .sh-glyph-fill {
+  fill: var(--brass-hi);
+}
+
+@media (hover: hover) {
+  .sh-tab:hover {
+    color: var(--ivory);
+  }
+}
+
+@media (min-width: 900px) {
+  .sh {
+    --sh-head: 64px;
+    --sh-bar: 0px;
+  }
+
+  .sh-head-in {
+    padding: 0 var(--s5);
+  }
+
+  .sh-brand .wm {
+    font-size: 1.625rem;
+  }
+
+  .sh-nav-bottom {
+    display: none;
+  }
+
+  .sh-nav-top {
+    display: flex;
+    align-self: stretch;
+    gap: var(--s2);
+    margin: 0 auto 0 var(--s6);
+  }
+
+  .sh-tab {
+    flex: none;
+    flex-direction: row;
+    gap: var(--s2);
+    padding: 0 var(--s4);
+    font-size: 1rem;
+  }
+
+  .sh-tab-on::after {
+    top: auto;
+    bottom: -1px;
+    left: var(--s4);
+    right: var(--s4);
+    width: auto;
+    margin-left: 0;
+  }
+
+  .sh-glyph {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sh-tools {
+    gap: var(--s2);
+  }
+}
+
+/* ---------- Einstellungen ---------- */
+
+.sh-set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.sh-set-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.sh-set-title {
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--brass-hi);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+
+.sh-set-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+/* Zeitmaß als Balken: eine Einheit ist ein Kästchen breit. */
+.sh-time {
+  --sh-u: 13px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+.sh-time-label {
+  font-size: 0.875rem;
+  color: var(--ivory-dim);
+}
+
+.sh-time-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory-dim);
+}
+
+.sh-time-shape {
+  flex: none;
+  height: var(--sh-u);
+  width: calc(var(--sh-u) * var(--n));
+  border-radius: calc(var(--sh-u) / 2);
+}
+
+.sh-time-dit {
+  background: var(--dit);
+}
+
+.sh-time-dah {
+  background: var(--dah);
+}
+
+.sh-time-gap {
+  border-radius: 2px;
+  height: 7px;
+  border: 1px solid var(--line);
+  border-top: 0;
+}
+
+.sh-reset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.sh-reset-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s4);
+  border: 1px solid var(--wrong);
+  border-radius: var(--radius);
+}
+
+.sh-danger {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+
+.sh-version {
+  font-size: 0.8125rem;
+  color: var(--ivory-dim);
+}

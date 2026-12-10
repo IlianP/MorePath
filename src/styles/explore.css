@@ -1,0 +1,428 @@
+/* Karte: die Ringkarte als Hauptsache, darunter (am Schreibtisch daneben) Detail, Werkzeuge und Legende. */
+
+.ex {
+  /* Höhe von allem außer der Karte; daraus ergibt sich, wie groß die Karte werden darf. */
+  --ex-rest: 396px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3) var(--s5);
+}
+
+.ex-tool-key {
+  --ex-rest: 452px;
+  gap: var(--s2);
+}
+
+.ex-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.ex-board {
+  width: clamp(240px, calc(100dvh - var(--ex-rest)), 560px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.ex-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* ---------- Detail ---------- */
+
+.ex-slot {
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+}
+
+.ex-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+}
+
+.ex-big {
+  flex: none;
+  min-width: 56px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3.5rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.ex-big-s {
+  font-size: 2.5rem;
+}
+
+.ex-detail-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ex-detail-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+
+.ex-didah {
+  color: var(--ivory-dim);
+  font-style: italic;
+}
+
+.ex-mnemo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+  font-size: 0.9375rem;
+}
+
+.ex-mnemo-label {
+  color: var(--ivory-dim);
+  font-size: 0.8125rem;
+}
+
+.ex-mnemo-word {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-weight: 600;
+}
+
+/* Silben: Punkt = Aqua und leicht, Strich = Bernstein, fett und unterstrichen. */
+.ex-syl-dit {
+  color: var(--dit);
+  font-weight: 500;
+}
+
+.ex-syl-dah {
+  color: var(--dah);
+  font-weight: 750;
+  box-shadow: inset 0 -2px 0 var(--dah);
+}
+
+.ex-invite {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+}
+
+.ex-invite-text {
+  flex: 1 1 auto;
+  font-size: 1.0625rem;
+}
+
+.ex-invite .btn {
+  flex: none;
+}
+
+.ex-note {
+  color: var(--ivory-dim);
+  font-size: 0.875rem;
+}
+
+.ex-keyed-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ex-keyed-open {
+  margin-left: 0.08em;
+  color: var(--brass-hi);
+  box-shadow: inset 0 -2px 0 var(--brass);
+}
+
+.ex-clear {
+  margin-left: calc(-1 * var(--s2));
+  padding: 0 var(--s2);
+}
+
+/* ---------- Text abspielen ---------- */
+
+.ex-play {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.ex-form {
+  display: flex;
+  gap: var(--s2);
+}
+
+.ex-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ex-input::placeholder {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.ex-go {
+  flex: none;
+  min-width: 124px;
+}
+
+.ex-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s1);
+}
+
+.ex-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 30px;
+  padding: 4px 6px 7px;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+}
+
+.ex-cell-on {
+  background: var(--ground-3);
+  border-bottom-color: var(--brass-hi);
+}
+
+.ex-cell-ch {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.ex-cell-none {
+  color: var(--ivory-dim);
+  opacity: 0.6;
+}
+
+.ex-cell-dash {
+  width: 10px;
+  height: 6px;
+  border-bottom: 1px dashed var(--ivory-dim);
+}
+
+.ex-cell-gap {
+  width: var(--s3);
+}
+
+/* ---------- Selbst morsen ---------- */
+
+.ex-key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+/* Taste links, daneben was dabei herauskommt; bei zwei Tasten rutscht der Text darunter. */
+.ex-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2) var(--s4);
+}
+
+.ex-key-row .ky {
+  flex: none;
+}
+
+/* Die Erklärzeile bricht unter dem Knopf um, statt die Taste breiter zu machen. */
+.ex-km-straight .ky {
+  width: 148px;
+}
+
+.ex-km-paddles {
+  --ex-rest: 478px;
+}
+
+.ex-km-paddles .ex-side {
+  flex-basis: 100%;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+}
+
+.ex-side {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+}
+
+.ex-detail-compact {
+  gap: var(--s3);
+}
+
+.ex-detail-compact .ex-mnemo-label {
+  display: none;
+}
+
+/* ---------- Legende ---------- */
+
+.ex-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.ex-legend-title {
+  font-size: 1.0625rem;
+}
+
+.ex-leg-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.ex-leg-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: 0.9375rem;
+  color: var(--ivory-dim);
+}
+
+.ex-leg-fig {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 44px;
+}
+
+.ex-leg-svg {
+  width: 40px;
+  height: 24px;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ex-leg-dit {
+  stroke: var(--dit);
+}
+
+.ex-leg-dah {
+  stroke: var(--dah);
+}
+
+.ex-leg-mast {
+  fill: var(--brass);
+}
+
+.ex-leg-ring {
+  stroke: var(--brass);
+  stroke-width: 1.2;
+}
+
+/* ---------- Tablet ---------- */
+
+@media (min-width: 600px) {
+  .ex {
+    --ex-rest: 440px;
+    gap: var(--s4);
+    padding-top: var(--s4);
+  }
+
+  .ex-tool-key {
+    --ex-rest: 508px;
+    gap: var(--s3);
+  }
+
+  .ex-key-row {
+    justify-content: flex-start;
+    gap: var(--s5);
+  }
+}
+
+/* ---------- Schreibtisch: Karte links, Werkzeuge rechts ---------- */
+
+@media (min-width: 900px) {
+  .ex {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    align-items: start;
+    gap: var(--s7);
+    padding: var(--s5) var(--s5) var(--s6);
+  }
+
+  .ex-stage {
+    position: sticky;
+    top: calc(var(--sh-head) + var(--s5));
+  }
+
+  .ex-board {
+    width: min(100%, calc(100dvh - var(--sh-head) - 2 * var(--s5) - var(--s2)), 760px);
+  }
+
+  .ex-panel {
+    gap: var(--s4);
+    padding-top: var(--s4);
+  }
+
+  .ex-slot {
+    min-height: 104px;
+  }
+
+  .ex-big {
+    font-size: 4.5rem;
+    min-width: 72px;
+  }
+
+  .ex-big-s {
+    font-size: 3rem;
+  }
+
+  .ex-invite {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ex-tool-key {
+    gap: var(--s7);
+  }
+
+  .ex-key {
+    gap: var(--s4);
+  }
+
+  .ex-legend {
+    margin-top: var(--s5);
+  }
+}

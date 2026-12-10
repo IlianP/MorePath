@@ -149,6 +149,8 @@ export interface PlayHandlers {
   /** Der letzte Ton eines Zeichens ist verklungen. */
   onCharEnd?: (token: number) => void;
   onDone?: () => void;
+  /** Die Wiedergabe wurde vorzeitig angehalten (auch durch eine neue Wiedergabe an anderer Stelle). */
+  onStop?: () => void;
   vibrate?: boolean;
 }
 
@@ -213,6 +215,7 @@ export function playTokens(tokens: Token[], p: Pace, h: PlayHandlers = {}): () =
     } else {
       audio.cancelScheduled();
       if (h.vibrate && 'vibrate' in navigator) navigator.vibrate(0);
+      h.onStop?.();
     }
   };
   const stop = () => finish(false);

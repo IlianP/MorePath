@@ -1,0 +1,140 @@
+/* Kurs: eine Messinglinie mit Stationen. */
+
+.co {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s4) var(--s6);
+}
+
+.co-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-bottom: var(--s5);
+}
+
+.co-title {
+  font-size: 1.75rem;
+}
+
+.co-count {
+  color: var(--brass-hi);
+  font-weight: 600;
+}
+
+.co-route {
+  display: flex;
+  flex-direction: column;
+}
+
+.co-st {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: var(--s4);
+  padding-bottom: var(--s5);
+}
+
+/* Die Linie zur nächsten Station; hinter abgeschlossenen Lektionen ist sie aus Messing. */
+.co-st::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 34px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--line);
+}
+
+.co-st:last-child::before {
+  display: none;
+}
+
+.co-st-done::before {
+  background: var(--brass);
+}
+
+.co-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 4px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--ground);
+  color: #24090f;
+  font-size: 16px;
+}
+
+.co-dot-done {
+  border-color: var(--brass);
+  background: var(--brass);
+}
+
+.co-dot-next {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 4px rgb(236 208 138 / 0.16);
+}
+
+.co-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.co-flag {
+  color: var(--brass-hi);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.co-line {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  min-height: 36px;
+}
+
+.co-badges {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.co-badge {
+  width: 36px;
+  height: 36px;
+}
+
+.co-name {
+  font-size: 1.1875rem;
+}
+
+.co-stars {
+  margin-left: auto;
+}
+
+.co-insight {
+  max-width: 58ch;
+  font-size: 0.9375rem;
+}
+
+.co-start {
+  margin-top: 2px;
+}
+
+.co-start-quiet {
+  padding: 0 var(--s3) 0 0;
+  color: var(--brass-hi);
+}
+
+@media (min-width: 900px) {
+  .co {
+    padding-top: var(--s6);
+  }
+}

@@ -1,0 +1,117 @@
+/* Üben: links die Auswahl, rechts (auf schmalen Bildschirmen darunter) der eigene Stand. */
+
+.pr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s4) var(--s6);
+}
+
+.pr-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+.pr-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.pr-title {
+  font-size: 1.75rem;
+}
+
+.pr-opts {
+  display: grid;
+  gap: var(--s3);
+}
+
+.pr-opt {
+  display: grid;
+  gap: var(--s1);
+}
+
+.pr-go {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  text-align: center;
+}
+
+.pr-none {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4);
+  border-radius: var(--radius-l);
+  background: var(--ground-2);
+}
+
+.pr-none-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+
+.pr-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.pr-h {
+  font-size: 1.25rem;
+}
+
+.pr-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 36px;
+}
+
+.pr-detail-ch {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.pr-chars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 -4px;
+}
+
+.pr-sub {
+  margin-top: var(--s2);
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+
+.pr-conf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s5);
+}
+
+@media (min-width: 1000px) {
+  .pr {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--s7);
+    max-width: 1080px;
+    padding-top: var(--s6);
+  }
+}

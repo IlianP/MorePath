@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="glowDit" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#84e6d6" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#84e6d6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowDah" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffb23f" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffb23f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#2a1017"/>
+  <g id="motif">
+    <circle cx="256" cy="262" r="178" fill="none" stroke="#6d4a3a" stroke-width="3"/>
+    <circle cx="120" cy="262" r="96" fill="url(#glowDit)"/>
+    <ellipse cx="392" cy="262" rx="112" ry="96" fill="url(#glowDah)"/>
+    <path d="M256 262H120M256 262H392" stroke="#c9a24b" stroke-width="12" stroke-linecap="round"/>
+    <path d="M256 344V156M256 216L204 150M256 216L308 150" fill="none" stroke="#ecd08a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M222 348H290" stroke="#ecd08a" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="256" cy="262" r="17" fill="#2a1017" stroke="#ecd08a" stroke-width="10"/>
+    <circle cx="120" cy="262" r="46" fill="#84e6d6" stroke="#1f4a4b" stroke-width="6"/>
+    <rect x="336" y="222" width="112" height="80" rx="40" fill="#ffb23f" stroke="#5a3a18" stroke-width="6"/>
+  </g>
+</svg>

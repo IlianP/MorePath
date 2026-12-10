@@ -1,0 +1,763 @@
+/* Lektionsablauf: Vollbild, oben Fortschritt, darunter Aufgabe, Karte und Bedienung. */
+
+.ls {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  background: var(--ground);
+  color: var(--ivory);
+}
+
+.ls-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s1) var(--s4) var(--s1) var(--s1);
+}
+
+.ls-bar {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ground-3);
+  overflow: hidden;
+}
+
+.ls-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--brass);
+  transform-origin: left center;
+  transition: transform 320ms ease-out;
+}
+
+.ls-title {
+  flex: none;
+  max-width: 38%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ls-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s4) var(--s3);
+}
+
+/* ---------- Ein Schritt ---------- */
+
+.ls-step {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(190px, 1fr) auto;
+  gap: var(--s2);
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.ls-prompt {
+  min-width: 0;
+}
+
+/* Die Karte nimmt den Platz, der übrig bleibt, und bleibt dabei quadratisch. */
+.ls-board {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ls-board-in {
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+}
+
+.ls-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.ls-tape {
+  width: 100%;
+}
+
+.ls-key {
+  align-self: center;
+}
+
+.ls-how {
+  text-align: center;
+}
+
+/* ---------- Hören ---------- */
+
+.ls-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 76px;
+}
+
+.ls-ask-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ls-q {
+  font-size: 1.25rem;
+}
+
+.ls-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 1.75rem;
+}
+
+.ls-answer-ch {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.ls-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ls-tile {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 44px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-2);
+  color: var(--ivory);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.ls-tile:active {
+  background: var(--ground-3);
+  border-color: var(--brass);
+}
+
+.ls-tile:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ls-tile-back {
+  min-width: 52px;
+  font-size: 1.375rem;
+  color: var(--ivory-dim);
+}
+
+.ls-slots {
+  display: flex;
+  gap: 5px;
+}
+
+.ls-slot {
+  flex: 1 1 0;
+  max-width: 40px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-bottom: 2px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.ls-slot-ch {
+  height: 40px;
+  font-size: 1.625rem;
+  line-height: 40px;
+}
+
+.ls-slot-fix {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  font-size: 1rem;
+  color: var(--brass-hi);
+}
+
+.ls-slot-cur {
+  border-bottom-color: var(--brass-hi);
+}
+
+.ls-slot-set {
+  border-bottom-color: var(--brass);
+}
+
+.ls-slot-ok {
+  border-bottom-color: var(--brass-hi);
+  color: var(--brass-hi);
+}
+
+.ls-slot-bad {
+  border-bottom-color: var(--wrong);
+  color: var(--wrong);
+}
+
+.ls-slot-snd {
+  background: var(--ground-3);
+}
+
+/* ---------- Senden ---------- */
+
+.ls-send {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 64px;
+}
+
+.ls-send-main {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.ls-send-word {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.ls-send-label {
+  font-size: 1rem;
+}
+
+.ls-glyph {
+  font-size: clamp(3rem, 15vw, 4.25rem);
+}
+
+.ls-send-check {
+  font-size: 2rem;
+}
+
+.ls-word {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 8.5vw, 2.5rem);
+  line-height: 1.1;
+}
+
+.ls-word-ch {
+  min-width: 0.9em;
+  padding: 0 2px 3px;
+  border-bottom: 3px solid transparent;
+  color: var(--ivory-dim);
+  text-align: center;
+  opacity: 0.65;
+}
+
+.ls-word-done {
+  color: var(--brass-hi);
+  opacity: 1;
+}
+
+.ls-word-cur {
+  border-bottom-color: var(--brass-hi);
+  color: var(--ivory);
+  opacity: 1;
+}
+
+.ls-word-check {
+  display: grid;
+  place-items: center;
+  margin-left: var(--s2);
+  font-size: 0.8em;
+}
+
+.ls-slip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 1.4em;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+/* ---------- Rückmeldung ---------- */
+
+.ls-fb {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--s3) var(--s4) var(--s4);
+  border-radius: var(--radius-l);
+  background: var(--ground-2);
+}
+
+.ls-verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.ls-cmp-row {
+  display: grid;
+  grid-template-columns: 7.25rem minmax(1.75rem, auto) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+}
+
+.ls-cmp-ch {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+.ls-cmp-none {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.ls-tip {
+  padding-left: var(--s3);
+  border-left: 2px solid var(--brass);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.ls-rhythm {
+  margin: 2px 0;
+}
+
+.ls-fb-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+/* ---------- Neues Zeichen ---------- */
+
+.ls-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  min-height: 92px;
+}
+
+.ls-intro-glyph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+}
+
+.ls-new {
+  color: var(--brass-hi);
+  font-weight: 600;
+}
+
+.ls-intro-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.ls-didah {
+  color: var(--ivory-dim);
+  font-size: 1.0625rem;
+}
+
+.ls-mn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.ls-mn-syl {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.1;
+}
+
+.ls-mn-dit {
+  color: var(--dit);
+}
+
+.ls-mn-dah {
+  color: var(--dah);
+}
+
+/* ---------- Grundlagen ---------- */
+
+.ls-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.ls-info-title {
+  font-size: 1.25rem;
+}
+
+.ls-info-text {
+  color: var(--ivory-dim);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.ls-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ls-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.ls-task-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--brass);
+  border-radius: 50%;
+  font-size: 14px;
+}
+
+.ls-task-done {
+  color: var(--brass-hi);
+}
+
+.ls-cells {
+  display: flex;
+  justify-content: center;
+  gap: var(--s4);
+}
+
+.ls-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+  padding: 4px var(--s2) 8px;
+  border-bottom: 2px solid transparent;
+}
+
+.ls-cell-on {
+  border-bottom-color: var(--brass-hi);
+}
+
+.ls-cell-ch {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* ---------- Knoten-Abzeichen, Sterne, Vergleiche ---------- */
+
+.ls-badge {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.ls-badge-glass {
+  stroke: var(--brass);
+  stroke-width: 1.2;
+}
+
+.ls-badge-dit .ls-badge-glass {
+  fill: var(--dit-deep);
+}
+
+.ls-badge-dah .ls-badge-glass {
+  fill: var(--dah-deep);
+}
+
+.ls-badge-letter {
+  fill: var(--ivory);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.ls-badge-letter-s {
+  font-size: 11px;
+}
+
+.ls-badge-dim .ls-badge-glass,
+.ls-badge-dim .ls-badge-letter {
+  opacity: 0.5;
+}
+
+.ls-badge-track {
+  fill: none;
+  stroke: var(--ground-3);
+  stroke-width: 3;
+}
+
+.ls-badge-ring {
+  fill: none;
+  stroke: var(--brass-hi);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ls-stars {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 18px;
+  line-height: 0;
+}
+
+.ls-stars-l {
+  gap: 6px;
+  font-size: 40px;
+}
+
+.ls-star {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.ls-star-on {
+  fill: var(--brass-hi);
+  stroke: var(--brass-hi);
+}
+
+.ls-charbtn {
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+  touch-action: manipulation;
+}
+
+.ls-charbtn:active {
+  background: var(--ground-3);
+}
+
+.ls-charrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 -4px;
+}
+
+.ls-conf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.ls-conf-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.ls-conf-btn {
+  gap: 10px;
+  padding: 0 var(--s3);
+  border-color: var(--line);
+}
+
+.ls-conf-ch {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1875rem;
+}
+
+.ls-conf-n {
+  margin-left: var(--s1);
+}
+
+/* ---------- Auswertung ---------- */
+
+.ls-sum {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ls-sum-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--s4) 0;
+}
+
+.ls-sum-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  text-align: center;
+}
+
+.ls-sum-title {
+  font-size: 1.75rem;
+}
+
+.ls-sum-acc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ls-sum-pct {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3rem;
+  line-height: 1.1;
+  color: var(--brass-hi);
+}
+
+.ls-sum-text {
+  max-width: 34ch;
+}
+
+.ls-sum-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.ls-sum-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+/* ---------- Niedrige Bildschirme: Erklärzeile der Taste weglassen ---------- */
+
+@media (max-height: 760px) and (max-width: 899px) {
+  .ls-key .ky-caption {
+    display: none;
+  }
+}
+
+/* ---------- Breit: Karte links, Aufgabe und Bedienung rechts ---------- */
+
+@media (min-width: 900px) {
+  .ls-head {
+    padding: var(--s2) var(--s5) var(--s2) var(--s3);
+  }
+
+  .ls-main {
+    padding: 0 var(--s6) var(--s5);
+  }
+
+  .ls-step {
+    max-width: 1080px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 420px);
+    grid-template-rows: 1fr auto auto 1.2fr;
+    grid-template-areas:
+      'board .'
+      'board prompt'
+      'board controls'
+      'board .';
+    column-gap: var(--s7);
+    row-gap: var(--s4);
+  }
+
+  .ls-board {
+    grid-area: board;
+  }
+
+  .ls-prompt {
+    grid-area: prompt;
+  }
+
+  .ls-controls {
+    grid-area: controls;
+    gap: var(--s3);
+  }
+
+  .ls-q,
+  .ls-info-title {
+    font-size: 1.5rem;
+  }
+
+  .ls-info-text {
+    font-size: 1rem;
+  }
+
+  .ls-glyph {
+    font-size: 5.5rem;
+  }
+
+  .ls-word {
+    font-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-bar-fill {
+    transition: none;
+  }
+}
