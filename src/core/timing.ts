@@ -118,3 +118,65 @@ export function rhythm(marks: Mark[]): Rhythm {
   const ratio = avg(dahs) / Math.max(avg(dits), 0.02);
   return { ratio, verdict: ratio < 2 ? 'dahShort' : ratio > 5.5 ? 'dahLong' : 'ok' };
 }
+
+/* ---------- Anpassende Bewertung der eigenen Taste ---------- */
+
+/** Wie lang deine Punkte und Striche zuletzt waren (Sekunden). */
+export interface FistEstimate {
+  dit: number;
+  dah: number;
+}
+
+/** Startwert: das Lehrbuchmaß des Abspieltempos. */
+export function initialFist(u: number): FistEstimate {
+  return { dit: u, dah: 3 * u };
+}
+
+/**
+ * Grenze zwischen Punkt und Strich für dein Tempo: das geometrische Mittel deiner Punkt- und Strichlänge
+ * (beim Ideal 1:3 also 1,73 Einheiten). Begrenzt, damit ein einzelner Ausreißer die Bewertung nicht kippt.
+ */
+export function adaptiveThreshold(f: FistEstimate, u: number): number {
+  return Math.min(4 * u, Math.max(1.3 * u, Math.sqrt(f.dit * f.dah)));
+}
+
+const ALPHA = 0.3;
+
+/** Lernt aus einem fertig bewerteten Buchstaben dein Tempo. */
+export function learnFist(f: FistEstimate, marks: Mark[], u: number): FistEstimate {
+  let { dit, dah } = f;
+  for (const m of marks) {
+    if (m.sym === '.') dit += ALPHA * (m.dur - dit);
+    else dah += ALPHA * (m.dur - dah);
+  }
+  // Grenzen: höchstens doppelt so schnell oder dreimal so langsam wie abgespielt; Strich mindestens 1,8 Punkte.
+  dit = Math.min(3 * u, Math.max(0.5 * u, dit));
+  dah = Math.min(9 * u, Math.max(1.8 * dit, Math.max(1.5 * u, dah)));
+  return { dit, dah };
+}
+
+/** Ab diesem Verhältnis zweier Töne in einem Buchstaben ist der längere ein Strich. */
+export const CONTRAST = 1.8;
+
+/**
+ * Bewertet die Töne eines Buchstabens neu, sobald er fertig ist. Gibt es darin deutlich kurze und deutlich
+ * lange Töne, entscheidet ihr Verhältnis zueinander (wie beim Hören), sonst die Grenze für dein Tempo.
+ */
+export function classifyLetter(durs: number[], threshold: number): Sym[] {
+  const byLength = (d: number): Sym => (d < threshold ? '.' : '-');
+  if (durs.length < 2) return durs.map(byLength);
+  const sorted = [...durs].sort((a, b) => a - b);
+  let cut = -1;
+  let best = 0;
+  for (let i = 1; i < sorted.length; i++) {
+    const r = sorted[i] / Math.max(sorted[i - 1], 0.001);
+    if (r > best) {
+      best = r;
+      cut = sorted[i];
+    }
+  }
+  if (best < CONTRAST) return durs.map(byLength);
+  // Ein Sprung im Buchstaben: alles ab dem Sprung ist Strich. Einzelne sehr lange oder sehr kurze Töne
+  // bleiben trotzdem eindeutig, deshalb gilt die Tempo-Grenze mit großem Abstand weiter.
+  return durs.map((d) => (d >= 2 * threshold ? '-' : d < threshold / 2 ? '.' : d >= cut ? '-' : '.'));
+}

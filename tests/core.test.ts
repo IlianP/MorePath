@@ -253,3 +253,42 @@ describe('Zeitmaß', () => {
     expect(rhythm([m('.', 0.1), m('.', 0.2), m('-', 0.4), m('-', 0.5)]).ratio).toBeCloseTo(3, 6);
   });
 });
+
+import { adaptiveThreshold, classifyLetter, initialFist, learnFist } from '../src/core/timing';
+
+describe('anpassende Tastenbewertung', () => {
+  const u = unit(15); // 0,08 s
+  const th = adaptiveThreshold(initialFist(u), u);
+
+  it('liegt im Lehrbuchtempo zwischen Punkt und Strich', () => {
+    expect(th).toBeGreaterThan(u);
+    expect(th).toBeLessThan(3 * u);
+  });
+
+  it('erkennt kurz-kurz-lang am Verhältnis, auch wenn der lange Ton unter der Grenze bleibt', () => {
+    expect(classifyLetter([0.05, 0.05, 0.11], th).join('')).toBe('..-');
+  });
+
+  it('wertet gleich lange Töne nach der Grenze', () => {
+    expect(classifyLetter([0.07, 0.08, 0.07], th).join('')).toBe('...');
+    expect(classifyLetter([0.26, 0.25, 0.27], th).join('')).toBe('---');
+  });
+
+  it('wandert mit, wenn jemand langsamer tastet', () => {
+    let f = initialFist(u);
+    for (let i = 0; i < 8; i++) {
+      f = learnFist(f, [{ start: 0, dur: 0.15, sym: '.' }, { start: 0, dur: 0.45, sym: '-' }], u);
+    }
+    const slow = adaptiveThreshold(f, u);
+    expect(slow).toBeGreaterThan(0.22);
+    // Ein langsamer Punkt (0,15 s) zählt jetzt als Punkt, obwohl er über der Lehrbuchgrenze liegt.
+    expect(classifyLetter([0.15], slow)).toEqual(['.']);
+    expect(classifyLetter([0.45], slow)).toEqual(['-']);
+  });
+
+  it('lässt sich von Ausreißern nicht aus der Bahn werfen', () => {
+    let f = initialFist(u);
+    for (let i = 0; i < 20; i++) f = learnFist(f, [{ start: 0, dur: 3, sym: '-' }], u);
+    expect(adaptiveThreshold(f, u)).toBeLessThanOrEqual(4 * u + 1e-9);
+  });
+});

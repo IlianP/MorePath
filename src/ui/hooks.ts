@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { audio, playTokens, stopPlayback } from '../core/audio';
 import { decode, prefixes, type Sym, type Token } from '../core/morse';
-import { classify, keyTiming, pace, type KeyTiming, type Mark } from '../core/timing';
+import { adaptiveThreshold, classify, classifyLetter, initialFist, keyTiming, learnFist, pace, type FistEstimate, type KeyTiming, type Mark } from '../core/timing';
 import { settings } from '../core/store';
 
 export function useReducedMotion(): boolean {
@@ -231,13 +231,23 @@ function foreignTarget(t: EventTarget | null): boolean {
   }
 }
 
+/** Dein Tempo an der Taste; gilt für alle Bildschirme und beginnt neu, wenn sich das Abspieltempo ändert. */
+let fist: { u: number; est: FistEstimate } | null = null;
+
+function fistFor(u: number): FistEstimate {
+  if (!fist || fist.u !== u) fist = { u, est: initialFist(u) };
+  return fist.est;
+}
+
 export function useKeyer(opts: KeyerOptions): Keyer {
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
   const s = settings.value;
-  const timing = useMemo(() => keyTiming(s.charWpm, s.keyWpm), [s.charWpm, s.keyWpm]);
+  const base = useMemo(() => keyTiming(s.charWpm, s.keyWpm), [s.charWpm, s.keyWpm]);
+  // Die Grenze Punkt/Strich passt sich deinem Tempo an (siehe adaptiveThreshold).
+  const timing: KeyTiming = { ...base, ditMax: adaptiveThreshold(fistFor(base.u), base.u) };
   const live = useRef({ timing, mode: s.keyMode, lang: s.lang, vibrate: s.vibrate });
   live.current = { timing, mode: s.keyMode, lang: s.lang, vibrate: s.vibrate };
 
@@ -268,8 +278,16 @@ export function useKeyer(opts: KeyerOptions): Keyer {
     const commit = () => {
       window.clearTimeout(st.letterTimer);
       if (!st.seq) return;
-      const seq = st.seq;
-      const marks = st.open;
+      let seq = st.seq;
+      let marks = st.open;
+      if (live.current.mode === 'straight') {
+        // Im fertigen Buchstaben zählt das Verhältnis der Töne zueinander, wie beim Hören.
+        const u = live.current.timing.u;
+        const syms = classifyLetter(marks.map((m) => m.dur), adaptiveThreshold(fistFor(u), u));
+        marks = marks.map((m, i) => ({ ...m, sym: syms[i] }));
+        seq = syms.join('');
+        fist = { u, est: learnFist(fistFor(u), marks, u) };
+      }
       const done = st.tape.filter((g) => g.ch !== undefined);
       st.tape = [...done, { marks, ch: decode(seq, live.current.lang) }].slice(-MAX_TAPE);
       st.seq = '';
@@ -320,7 +338,7 @@ export function useKeyer(opts: KeyerOptions): Keyer {
       st.down = false;
       st.pointerId = -1;
       st.pressStart = 0;
-      add(classify(dur / 1000, live.current.timing.ditMax), start, dur);
+      add(classify(dur / 1000, adaptiveThreshold(fistFor(live.current.timing.u), live.current.timing.u)), start, dur);
     };
     const tap = (sym: Sym) => {
       if (!optsRef.current.enabled) return;

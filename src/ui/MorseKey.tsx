@@ -35,7 +35,8 @@ function Tick({ frac, mid }: { frac: number; mid?: boolean }) {
 }
 
 export function MorseKey({ keyer, noCaption, class: cls }: MorseKeyProps) {
-  const style = { '--ky-u': `${Math.round(keyer.timing.u * 1000)}ms`, '--ky-gap': `${Math.round(keyer.timing.letterGap * 1000)}ms` };
+  // Der Ring ist auf deine Grenze geeicht: halber Umlauf = ab hier zählt es als Strich.
+  const style = { '--ky-u': `${Math.round((keyer.mode === 'straight' ? keyer.timing.ditMax / 2 : keyer.timing.u) * 1000)}ms`, '--ky-gap': `${Math.round(keyer.timing.letterGap * 1000)}ms` };
   const waiting = !keyer.down && keyer.gapStart > 0 && keyer.seq !== '';
 
   if (keyer.mode === 'paddles') {

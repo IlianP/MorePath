@@ -43,8 +43,8 @@ const tr = strings({
   ],
   keySpeed: ['Bedenkzeit beim Tasten', 'Thinking time when keying'],
   keySpeedHint: [
-    'Punkt und Strich tastest du so lang, wie du sie hörst: Punkt {dit} s, Strich {dah} s, ab {lim} s zählt es als Strich. Nach {gap} s Stille ist dein Zeichen fertig. Weiter links lässt dir mehr Zeit.',
-    'Key dots and dashes as long as you hear them: dot {dit} s, dash {dah} s, anything from {lim} s counts as a dash. After {gap} s of silence your character is done. Further left gives you more time.',
+    'Gehört: Punkt {dit} s, Strich {dah} s. Beim Tasten zählt das Verhältnis: Die Grenze passt sich deinem Tempo an, und ein Ton, der deutlich länger ist als deine Punkte, gilt als Strich. Nach {gap} s Stille ist dein Zeichen fertig. Weiter links lässt dir mehr Zeit.',
+    'Heard: dot {dit} s, dash {dah} s. When keying, proportion is what counts: the limit adapts to your pace, and a tone clearly longer than your dots is a dash. After {gap} s of silence your character is done. Further left gives you more time.',
   ],
   aids: ['Hilfen', 'Aids'],
   vibrate: ['Vibration', 'Vibration'],
@@ -226,7 +226,7 @@ function Body() {
           max={20}
           format={wpm}
           onChange={(v) => setSetting('keyWpm', v)}
-          hint={tr('keySpeedHint', { dit: num(kt.u, 2), dah: num(3 * kt.u, 2), lim: num(kt.ditMax, 2), gap: num(kt.letterGap, 1) })}
+          hint={tr('keySpeedHint', { dit: num(kt.u, 2), dah: num(3 * kt.u, 2), gap: num(kt.letterGap, 1) })}
         />
       </section>
 

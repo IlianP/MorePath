@@ -503,10 +503,10 @@ function txTip(ch: string, seq: string, marks: Mark[], timing: KeyTiming, straig
     const i = [...code].findIndex((s, k) => s !== seq[k]);
     const m = marks[i];
     if (i >= 0 && code[i] === '-') {
-      return straight && m ? tr('tipNeedDah', { i: i + 1, t: sec(m.dur), d: sec(3 * timing.u) }) : tr('tipPaddleDah', { i: i + 1 });
+      return straight && m ? tr('tipNeedDah', { i: i + 1, t: sec(m.dur), d: sec(timing.ditMax) }) : tr('tipPaddleDah', { i: i + 1 });
     }
     if (i >= 0) {
-      return straight && m ? tr('tipNeedDit', { i: i + 1, t: sec(m.dur), d: sec(timing.u) }) : tr('tipPaddleDit', { i: i + 1 });
+      return straight && m ? tr('tipNeedDit', { i: i + 1, t: sec(m.dur), d: sec(timing.ditMax) }) : tr('tipPaddleDit', { i: i + 1 });
     }
   }
   if (seq.length < code.length && code.startsWith(seq)) {
