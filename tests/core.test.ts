@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CODE, DIGITS, LETTERS, TREE_CODES, UMLAUTS, decode, didah, prefixes, tokenize } from '../src/core/morse';
 import { CENTER, RING_R, edgePath, nodePos } from '../src/core/layout';
-import { MNEMONICS, mnemonic } from '../src/core/mnemonics';
+import { MNEMONICS, ROUTE_DE, mnemonic } from '../src/core/mnemonics';
 import { buildTimeline, classify, keyTiming, pace, rhythm, unit, type Mark } from '../src/core/timing';
 
 describe('Morse-Tabelle', () => {
@@ -290,5 +290,26 @@ describe('anpassende Tastenbewertung', () => {
     let f = initialFist(u);
     for (let i = 0; i < 20; i++) f = learnFist(f, [{ start: 0, dur: 3, sym: '-' }], u);
     expect(adaptiveThreshold(f, u)).toBeLessThanOrEqual(4 * u + 1e-9);
+  });
+});
+
+describe('Merkwörter von innen nach außen', () => {
+  it('gibt es für jeden Buchstaben des deutschen Baums', () => {
+    for (const ch of [...Object.keys(LETTERS), ...Object.keys(UMLAUTS)]) expect(ROUTE_DE[ch], ch).toBeTruthy();
+  });
+  it('beginnen mit E (Punkt zuerst) oder T (Strich zuerst)', () => {
+    for (const [ch, word] of Object.entries(ROUTE_DE)) expect(word[0], `${ch} ${word}`).toBe(CODE[ch][0] === '.' ? 'E' : 'T');
+  });
+  it('folgen der O-Regel mit einer Silbe je Zeichen', () => {
+    for (const [ch, word] of Object.entries(ROUTE_DE)) {
+      const code = word.split('-').map((s) => (/[oö]/i.test(s) ? '-' : '.')).join('');
+      expect(code, `${ch} ${word}`).toBe(CODE[ch]);
+    }
+  });
+  it('sind eindeutig und werden nur auf Wunsch und nur auf Deutsch benutzt', () => {
+    expect(new Set(Object.values(ROUTE_DE)).size).toBe(Object.keys(ROUTE_DE).length);
+    expect(mnemonic('D', 'de', true)).toEqual(['Ton', 'lei', 'ter']);
+    expect(mnemonic('D', 'de')).toEqual(MNEMONICS.de.D.split('-'));
+    expect(mnemonic('D', 'en', true)).toEqual(MNEMONICS.en.D.split('-'));
   });
 });

@@ -139,7 +139,7 @@ function Legend() {
 /** Der große Buchstabe mit Zeichen, Sprechrhythmus und Merkwort. */
 function Detail({ ch, code, symbol, onReplay, compact }: { ch: string; code: string; symbol: number; onReplay?: () => void; compact?: boolean }) {
   const s = settings.value;
-  const syllables = s.mnemonics ? mnemonic(ch, s.lang) : null;
+  const syllables = s.mnemonics ? mnemonic(ch, s.lang, s.routeMnemonics) : null;
   // Satzzeichen tragen ihren Namen, sonst liest sich ein einzelner Punkt wie eine Morsemarke.
   const name = charName(ch);
   return (

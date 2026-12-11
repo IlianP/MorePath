@@ -70,8 +70,52 @@ const EN: Record<string, string> = {
 
 export const MNEMONICS: Record<Lang, Record<string, string>> = { de: DE, en: EN };
 
-/** Silben des Merkworts, in der Reihenfolge der Zeichen des Codes. */
-export function mnemonic(ch: string, lang: Lang): string[] | null {
-  const word = MNEMONICS[lang][ch];
+/**
+ * Merkwörter von innen nach außen (nur Deutsch): Sie beginnen dort, wo der Weg auf der Karte beginnt,
+ * also mit E (erstes Zeichen Punkt, nach links) oder mit T (erstes Zeichen Strich, nach rechts).
+ * Gleiche Regel wie oben: Silben mit O oder Ö sind Striche. Wo möglich ist die O-Silbe auch die
+ * lange, betonte (Ton, Tor), die anderen bleiben leicht.
+ */
+export const ROUTE_DE: Record<string, string> = {
+  E: 'Eis',
+  I: 'Ei-mer',
+  S: 'E-le-fant',
+  H: 'Ei-er-sa-lat',
+  A: 'E-cho',
+  U: 'E-lek-tron',
+  V: 'Ei-er-li-kör',
+  F: 'Ei-er-ko-cher',
+  R: 'E-po-che',
+  L: 'Ein-topf-ge-richt',
+  W: 'E-cho-lot',
+  P: 'Er-go-no-mie',
+  J: 'Ein-mo-tor-boot',
+  Ä: 'Er-ho-lungs-ort',
+  Ü: 'Ei-sen-ko-loss',
+  T: 'Ton',
+  N: 'Ton-band',
+  D: 'Ton-lei-ter',
+  B: 'Ton-band-ge-rät',
+  X: 'Ton-stu-di-o',
+  K: 'Tro-pen-holz',
+  C: 'Tor-ten-bo-den',
+  Y: 'Tro-pen-holz-boot',
+  M: 'Ton-kopf',
+  G: 'Tom-bo-la',
+  Z: 'Top-mo-del-le',
+  Q: 'Tor-pfos-ten-holz',
+  O: 'Ton-mo-tor',
+  Ö: 'To-po-lo-gie',
+  CH: 'Ton-pro-to-koll',
+};
+
+/** Gibt es die Merkwörter von innen nach außen in dieser Sprache? */
+export function hasRouteMnemonics(lang: Lang): boolean {
+  return lang === 'de';
+}
+
+/** Silben des Merkworts, in der Reihenfolge der Zeichen des Codes. route = Merkwörter von innen nach außen. */
+export function mnemonic(ch: string, lang: Lang, route = false): string[] | null {
+  const word = (route && hasRouteMnemonics(lang) ? ROUTE_DE : MNEMONICS[lang])[ch];
   return word ? word.split('-') : null;
 }

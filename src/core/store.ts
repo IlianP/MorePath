@@ -24,6 +24,8 @@ export interface Settings {
   keyMode: 'straight' | 'paddles';
   vibrate: boolean;
   mnemonics: boolean;
+  /** Merkwörter von innen nach außen (beginnen mit E oder T) */
+  routeMnemonics: boolean;
 }
 
 export interface CharStat {
@@ -73,6 +75,7 @@ export function defaultSettings(): Settings {
     keyMode: 'straight',
     vibrate: false,
     mnemonics: true,
+    routeMnemonics: false,
   };
 }
 
@@ -99,6 +102,7 @@ export function cleanSettings(raw: unknown): Settings {
     keyMode: raw.keyMode === 'paddles' ? 'paddles' : 'straight',
     vibrate: raw.vibrate === true,
     mnemonics: raw.mnemonics !== false,
+    routeMnemonics: raw.routeMnemonics === true,
   };
 }
 

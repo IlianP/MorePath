@@ -374,7 +374,7 @@ function NoChar() {
 }
 
 function Mnemonic({ ch, lang }: { ch: string; lang: Lang }) {
-  const parts = mnemonic(ch, lang);
+  const parts = mnemonic(ch, lang, settings.value.routeMnemonics);
   const code = CODE[ch] ?? '';
   if (!parts || parts.length !== code.length) return null;
   return (

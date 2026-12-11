@@ -1,3 +1,4 @@
+import { hasRouteMnemonics } from '../core/mnemonics';
 import { keyTiming } from '../core/timing';
 /** Einstellungen als Blatt: Sprache, Ton, Tempo, Taste, Hilfen, Lernstand. */
 
@@ -54,6 +55,11 @@ const tr = strings({
   mnemonicsHint: [
     'Zu jedem Zeichen ein Wort, dessen Silben dem Rhythmus folgen: Silben mit O sind Striche, alle anderen Punkte.',
     'A word for each character whose syllables follow its rhythm: capitalised syllables are dashes, the others dots.',
+  ],
+  routeMn: ['Merkwörter von innen nach außen', 'Mnemonics from the centre out'],
+  routeMnHint: [
+    'Jedes Merkwort beginnt dort, wo der Weg auf der Karte beginnt: mit E für den Punkt links oder mit T für den Strich rechts. Etwa Ton-lei-ter für D.',
+    'Only available in German for now: each word starts where the route starts, with E or T.',
   ],
   timing: ['Das Zeitmaß', 'How timing works'],
   timingIntro: [
@@ -233,6 +239,9 @@ function Body() {
       <section class="sh-set-group">
         <h3 class="sh-set-title">{tr('aids')}</h3>
         <Toggle label={tr('mnemonics')} hint={tr('mnemonicsHint')} checked={s.mnemonics} onChange={(v) => setSetting('mnemonics', v)} />
+        {s.mnemonics && hasRouteMnemonics(s.lang) && (
+          <Toggle label={tr('routeMn')} hint={tr('routeMnHint')} checked={s.routeMnemonics} onChange={(v) => setSetting('routeMnemonics', v)} />
+        )}
         {canVibrate && (
           <Toggle label={tr('vibrate')} hint={tr('vibrateHint')} checked={s.vibrate} onChange={(v) => setSetting('vibrate', v)} />
         )}
