@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CODE } from '../src/core/morse';
-import { SPELL, firstLetter, interpretChar, interpretCommand, interpretWord, spoken, strictChar } from '../src/core/voice';
+import { SPELL, firstLetter, interpretChar, judgeChar, sentenceChar, interpretCommand, interpretWord, spoken, strictChar } from '../src/core/voice';
 
 const ok = (alts: string[], target: string, lang: 'de' | 'en' = 'de') => interpretChar(alts, lang).accepted.has(target);
 
@@ -96,5 +96,39 @@ describe('Vorlesen', () => {
     expect(spoken('N', 'en')).toBe('N as in November');
     expect(spoken('5', 'de')).toBe('fünf');
     expect(spoken('.', 'de')).toBe('Punkt');
+  });
+});
+
+describe('Verhörer und ganze Sätze', () => {
+  it('versteht gleich klingende Schreibweisen der Buchstabennamen', () => {
+    expect(ok(['Tee'], 'T')).toBe(true);
+    expect(ok(['Zeh'], 'C')).toBe(true);
+    expect(ok(['Jott'], 'J')).toBe(true);
+    expect(ok(['tea'], 'T', 'en')).toBe(true);
+  });
+
+  it('findet den Buchstaben in kurzen Sätzen', () => {
+    expect(ok(['das Getränk Tee'], 'T')).toBe(true);
+    expect(ok(['das Getränk Tee'], 'G')).toBe(false);
+    expect(ok(['T wie Theodor'], 'T')).toBe(true);
+    expect(ok(['Tee glaube ich'], 'T')).toBe(true);
+    expect(ok(['ich sage Berta'], 'B')).toBe(true);
+    expect(sentenceChar('eine Tasse Tee', 'de')).toBe('T');
+    expect(sentenceChar('heute fahren wir mit dem Auto nach Hause', 'de')).toBeNull();
+  });
+
+  it('verzeiht ähnlich klingende Namen nur, wenn der Nachbar in der Runde nicht vorkommt', () => {
+    const et = new Set(['E', 'T']);
+    expect(judgeChar(['de'], 'T', 'de', et).ok).toBe(true);
+    expect(judgeChar(['e'], 'T', 'de', et).ok).toBe(false);
+    expect(judgeChar(['de'], 'T', 'de', new Set(['D', 'T'])).ok).toBe(false);
+    // Buchstabierwörter sind eindeutig und werden nie umgedeutet.
+    expect(judgeChar(['Dora'], 'T', 'de', et).ok).toBe(false);
+    expect(judgeChar(['em'], 'N', 'de', new Set(['N', 'A'])).ok).toBe(true);
+  });
+
+  it('erkennt Wörter auch in kurzen Sätzen', () => {
+    expect(interpretWord(['das Wort Hallo'], 'HALLO', 'de').ok).toBe(true);
+    expect(interpretWord(['Tee'], 'TEE', 'de').ok).toBe(true);
   });
 });

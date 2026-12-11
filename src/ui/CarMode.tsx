@@ -12,7 +12,7 @@ import { CODE, prefixes, tokenize } from '../core/morse';
 import { keepAwake, listen, recognitionSupported, speak } from '../core/speech';
 import { completeLesson, recordAnswer, settings } from '../core/store';
 import { pace } from '../core/timing';
-import { SPELL, interpretChar, interpretCommand, interpretWord, phraseHints, spoken } from '../core/voice';
+import { SPELL, interpretCommand, judgeChar, interpretWord, phraseHints, spoken } from '../core/voice';
 import { strings } from '../i18n';
 import { Board } from './Board';
 import { CodeMarks } from './CodeMarks';
@@ -180,6 +180,8 @@ export function CarMode(props: CarProps) {
     const s = settings.value;
     const L = s.lang;
     const items = carItems(steps);
+    // Zeichen dieser Runde: nur deren ähnlich klingende Nachbarn müssen genau unterschieden werden.
+    const pool = new Set(items.flatMap((it) => (it.kind === 'teach' ? [it.ch] : it.word ? [] : [it.text])));
     const sleep = (ms: number) =>
       new Promise<void>((res) => {
         const t = window.setTimeout(res, ms);
@@ -310,8 +312,8 @@ export function CarMode(props: CarProps) {
           ok = r.ok;
           best = r.heard;
         } else {
-          const r = interpretChar(h.alts, L);
-          ok = r.accepted.has(item.text);
+          const r = judgeChar(h.alts, item.text, L, pool);
+          ok = r.ok;
           best = r.best;
         }
         if (!h.alts.length || (!ok && !best)) {

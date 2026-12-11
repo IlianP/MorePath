@@ -33,6 +33,11 @@ const LETTER_NAMES: Record<Lang, Record<string, string>> = {
     em: 'M', en: 'N', o: 'O', oh: 'O', pe: 'P', peh: 'P', ku: 'Q', kuh: 'Q', qu: 'Q', er: 'R', es: 'S', ess: 'S',
     te: 'T', teh: 'T', u: 'U', uh: 'U', fau: 'V', vau: 'V', we: 'W', weh: 'W', ix: 'X', iks: 'X', ypsilon: 'Y',
     zet: 'Z', zett: 'Z', tset: 'Z', ch: 'CH',
+    // Gleich klingende Wörter, die Spracherkenner statt des Buchstabennamens schreiben (wie im Queens-Clone):
+    aa: 'A', beh: 'B', zeh: 'C', zäh: 'C', see: 'C', tsee: 'C', dee: 'D', deh: 'D', ee: 'E', gee: 'G',
+    haa: 'H', ie: 'I', jott: 'J', jod: 'J', kaa: 'K', elle: 'L', emm: 'M', enn: 'N', oo: 'O', pee: 'P', err: 'R',
+    äs: 'S', tee: 'T', the: 'T', thee: 'T', wee: 'W', ics: 'X', üpsilon: 'Y', ipsilon: 'Y', zed: 'Z',
+    äh: 'Ä', öh: 'Ö', üh: 'Ü',
   },
   en: {
     a: 'A', ay: 'A', b: 'B', be: 'B', bee: 'B', c: 'C', see: 'C', sea: 'C', cee: 'C', d: 'D', dee: 'D', e: 'E', ef: 'F',
@@ -40,6 +45,8 @@ const LETTER_NAMES: Record<Lang, Record<string, string>> = {
     el: 'L', ell: 'L', em: 'M', en: 'N', o: 'O', oh: 'O', p: 'P', pee: 'P', pea: 'P', q: 'Q', cue: 'Q', queue: 'Q',
     r: 'R', are: 'R', ar: 'R', es: 'S', ess: 'S', t: 'T', tee: 'T', tea: 'T', u: 'U', you: 'U', v: 'V', vee: 'V',
     doubleu: 'W', ex: 'X', y: 'Y', why: 'Y', wye: 'Y', z: 'Z', zed: 'Z', zee: 'Z',
+    // Gleich klingende Wörter, die Spracherkenner statt des Buchstabennamens schreiben:
+    hey: 'A', bea: 'B', dea: 'D', jaye: 'J', kaye: 'K', aye: 'I', owe: 'O', ewe: 'U', yew: 'U', tease: 'T',
   },
 };
 
@@ -133,6 +140,28 @@ export function firstLetter(text: string, lang: Lang): string | null {
   return c;
 }
 
+/** Wörter, die in einer längeren Antwort nie der gemeinte Buchstabe sind („ein“ wäre sonst die 1). */
+const NOT_IN_SENTENCE: Record<Lang, Set<string>> = {
+  de: new Set(['ein', 'eine', 'er', 'es', 'see']),
+  en: new Set(['to', 'too', 'for', 'ate', 'a', 'i', 'you', 'are', 'see', 'why', 'owe']),
+};
+
+/**
+ * Antworten aus mehreren Wörtern („das Getränk Tee“, „T wie Theodor“, „Tee, glaube ich“): Von hinten nach vorn
+ * zählt das erste Wort, das eindeutig ein Zeichen ist. Nur kurze Antworten, damit ein Satz nicht zufällig passt.
+ */
+export function sentenceChar(text: string, lang: Lang): string | null {
+  const tokens = stripFillers(words(text), lang);
+  if (tokens.length < 2 || tokens.length > 5) return null;
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const t = tokens[i];
+    if (FILLERS[lang].includes(t) || NOT_IN_SENTENCE[lang].has(t)) continue;
+    const st = strictChar(t, lang);
+    if (st) return st;
+  }
+  return null;
+}
+
 export interface Heard {
   /** Die wahrscheinlichste Deutung, für die Rückmeldung */
   best: string | null;
@@ -145,17 +174,59 @@ export function interpretChar(alts: string[], lang: Lang): Heard {
   const accepted = new Set<string>();
   let anyStrict: string | null = null;
   for (const a of alts) {
-    const st = strictChar(a, lang);
+    const st = strictChar(a, lang) ?? sentenceChar(a, lang);
     if (st) {
       accepted.add(st);
       anyStrict ??= st;
     }
   }
   // Ist die beste Hörvariante ein beliebiges Wort, zählt dessen Anfangsbuchstabe.
-  const topStrict = alts.length ? strictChar(alts[0], lang) : null;
+  const topStrict = alts.length ? strictChar(alts[0], lang) ?? sentenceChar(alts[0], lang) : null;
   const first = alts.length && !topStrict ? firstLetter(alts[0], lang) : null;
   if (first) accepted.add(first);
   return { best: topStrict ?? first ?? anyStrict, accepted };
+}
+
+/**
+ * Buchstabennamen, die sich so ähnlich anhören, dass die Spracherkennung sie verwechselt („te“, „de“, „pe“).
+ * Gehört wird oft der Nachbar, obwohl der richtige Buchstabe gesagt wurde.
+ */
+const SOUND_GROUPS: Record<Lang, string[]> = {
+  de: ['BCDEGPTWÄ', 'FLMNRS', 'AHK', 'QU', 'OÖ', 'IY'],
+  en: ['BCDEGPTVZ', 'AJKH', 'FSX', 'MN', 'IY', 'QUW'],
+};
+
+function soundsAlike(a: string, b: string, lang: Lang): boolean {
+  return a !== b && SOUND_GROUPS[lang].some((g) => g.includes(a) && g.includes(b));
+}
+
+/**
+ * Bewertet eine Antwort auf ein Zeichen. `pool` sind die Zeichen, die in dieser Runde vorkommen können: Hört die
+ * Spracherkennung einen ähnlich klingenden Buchstaben, der hier gar nicht vorkommt (in der Lektion E/T etwa „de“
+ * statt „te“), war fast sicher der richtige gemeint. Kommt der Nachbar selbst vor, zählt nur das genaue Wort.
+ */
+export function judgeChar(alts: string[], target: string, lang: Lang, pool: ReadonlySet<string>): { ok: boolean; best: string | null } {
+  const r = interpretChar(alts, lang);
+  if (r.accepted.has(target)) return { ok: true, best: target };
+  for (const a of alts) {
+    const x = letterName(a, lang);
+    if (x && !pool.has(x) && soundsAlike(x, target, lang)) return { ok: true, best: target };
+  }
+  return { ok: false, best: r.best };
+}
+
+/** Nur ein gesprochener Buchstabenname („te“, „Tee“, „B“), kein Buchstabierwort wie „Dora“: das ist eindeutig. */
+function letterName(text: string, lang: Lang): string | null {
+  const tokens = stripFillers(words(text), lang);
+  if (tokens.length > 5) return null;
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const t = tokens[i];
+    if (tokens.length > 1 && (FILLERS[lang].includes(t) || NOT_IN_SENTENCE[lang].has(t))) continue;
+    if (LETTER_NAMES[lang][t]) return LETTER_NAMES[lang][t];
+    if (t.length === 1 && /\p{L}/u.test(t)) return t.toUpperCase();
+    if (strictChar(t, lang)) return null;
+  }
+  return null;
 }
 
 export type Command = 'repeat' | 'skip' | 'stop';
@@ -225,7 +296,12 @@ export function interpretWord(alts: string[], target: string, lang: Lang): WordR
   const want = fold(target);
   const digitsTarget = /^\d+$/.test(target);
   let heard: string | null = null;
-  for (const a of alts) {
+  // Ganze Antwort und, bei kurzen Sätzen („das Wort Hallo“), jedes einzelne Wort.
+  const tries = alts.flatMap((a) => {
+    const ws = words(a);
+    return !digitsTarget && ws.length >= 2 && ws.length <= 5 ? [a, ...ws.slice().reverse()] : [a];
+  });
+  for (const a of tries) {
     const got = digitsTarget ? spokenDigits(a, lang) : fold(a);
     if (!got) continue;
     heard ??= digitsTarget ? got : a.trim().toUpperCase();
