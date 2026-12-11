@@ -11,6 +11,7 @@ Der Name ist ein kleines Rätsel: Im Schriftzug steht statt des S sein Morsezeic
 - **Karte:** Der Morse-Baum als Ring-Karte. Buchstabe antippen, der Weg leuchtet im Takt des Tons. Text abspielen oder selbst morsen und zusehen, wie die Karte mitliest.
 - **Kurs:** Kurze Lektionen vom E und T nach außen bis zu Ziffern und Satzzeichen. Hören, erkennen, selbst tasten, früh echte Wörter.
 - **Üben:** Freies Training (Hören oder Senden, Zeichen oder Wörter), gewichtet nach den eigenen Schwächen.
+- **Automodus** (in den Einstellungen einschaltbar): Üben ohne Tippen, zum Beispiel im Auto. Die App spielt einen Ton, du antwortest laut (Buchstabe oder ein Wort dazu, etwa „Anton“ für A), die App sagt, ob es stimmt. Auch für Kurslektionen, dort nur Hören und Erkennen, nie Tasten. Nutzt die Spracherkennung des Browsers; sie läuft auf dem Gerät, wenn es das kann, sonst über den Dienst des Browsers (dann geht Ton ins Netz).
 - **Rückmeldung:** Was gespielt wurde und was du gewählt hast, dein Rhythmus neben dem Soll auf dem Papierstreifen, häufige Verwechslungen.
 
 ## Aufbau der Karte
@@ -25,9 +26,10 @@ npm run dev        # Entwicklungsserver
 npm test           # Unit-Tests (vitest)
 npm run build      # Typprüfung und Produktions-Build nach dist/
 npm run e2e        # End-to-End-Test mit Playwright gegen den Build
+npm run e2e:car    # Automodus mit simulierter Spracherkennung (nach npm run build)
 ```
 
-Technik: Vite, Preact, TypeScript, Web Audio. Keine Server-Logik, alle Daten bleiben im Browser (localStorage).
+Technik: Vite, Preact, TypeScript, Web Audio. Keine Server-Logik, alle Daten bleiben im Browser (localStorage). Einzige Ausnahme: Die Spracherkennung des Automodus, sofern der Browser sie nicht auf dem Gerät ausführt.
 
 ## Deployment
 

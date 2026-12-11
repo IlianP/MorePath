@@ -1,3 +1,4 @@
+import { recognitionSupported } from '../core/speech';
 import { hasRouteMnemonics } from '../core/mnemonics';
 import { keyTiming } from '../core/timing';
 /** Einstellungen als Blatt: Sprache, Ton, Tempo, Taste, Hilfen, Lernstand. */
@@ -58,8 +59,18 @@ const tr = strings({
   ],
   routeMn: ['Merkwörter von innen nach außen', 'Mnemonics from the centre out'],
   routeMnHint: [
-    'Jedes Merkwort beginnt dort, wo der Weg auf der Karte beginnt: mit E für den Punkt links oder mit T für den Strich rechts. Etwa Ton-lei-ter für D.',
-    'Only available in German for now: each word starts where the route starts, with E or T.',
+    'Statt eines Merkworts ein kleiner Satz, der den Weg auf der Karte abläuft: Jedes Wort beginnt mit dem nächsten Buchstaben. Zu B geht es über T, N und D: Tante Nina dirigiert Bach.',
+    'Only available in German for now: a short sentence whose words follow the route on the map.',
+  ],
+  carTitle: ['Automodus', 'Car mode'],
+  car: ['Automodus anbieten', 'Offer car mode'],
+  carHint: [
+    'Zum Üben ohne Tippen, etwa im Auto: Die App spielt einen Ton, du antwortest laut (Buchstabe oder ein Wort dazu, etwa „Anton“ für A), und sie sagt dir, ob es stimmt. Getastet wird dabei nie. Danach erscheint bei Üben und im Kurs ein Auto-Knopf.',
+    'For practising without tapping, for example in the car: the app plays a tone, you answer out loud (the letter or a word with it, such as “Alpha” for A), and it tells you whether you were right. You never key. After that, a car button appears in Practice and in the course.',
+  ],
+  carUnsupported: [
+    'Dieser Browser kann nicht zuhören. Am besten funktioniert Chrome auf Android.',
+    'This browser cannot listen. Chrome on Android works best.',
   ],
   timing: ['Das Zeitmaß', 'How timing works'],
   timingIntro: [
@@ -245,6 +256,12 @@ function Body() {
         {canVibrate && (
           <Toggle label={tr('vibrate')} hint={tr('vibrateHint')} checked={s.vibrate} onChange={(v) => setSetting('vibrate', v)} />
         )}
+      </section>
+
+      <section class="sh-set-group">
+        <h3 class="sh-set-title">{tr('carTitle')}</h3>
+        <Toggle label={tr('car')} hint={tr('carHint')} checked={s.voice} onChange={(v) => setSetting('voice', v)} />
+        {!recognitionSupported() && <p class="kt-hint">{tr('carUnsupported')}</p>}
       </section>
 
       <section class="sh-set-group">

@@ -145,6 +145,7 @@ const tr = strings({
   introSlipNone: ['Das war kein Zeichen. Schau auf den markierten Weg und versuch es nochmal.', 'That was not a character. Look at the marked route and try again.'],
   mnemonic: ['Merkwort', 'Mnemonic'],
   mnRule: ['Silben mit O sind Striche, alle anderen Punkte.', 'Capitalised syllables are dashes, the others dots.'],
+  mnRuleRoute: ['Jedes Wort beginnt mit dem nächsten Buchstaben auf dem Weg.', 'Each word starts with the next letter on the route.'],
   keyOnceVia: [
     'Taste {ch} einmal. Die Karte zeigt den Weg bis {via}. Danach noch: {rest}.',
     'Key {ch} once. The map shows the route as far as {via}. After that: {rest}.',
@@ -1239,7 +1240,7 @@ function Intro({ ch, lang, onDone }: { ch: string; lang: Lang; onDone: (r: StepR
             <CodeMarks code={code} size={code.length > 5 ? 'm' : 'l'} active={player.playing && player.symbol >= 0 ? player.symbol : undefined} />
             <span class="ls-didah">{didah(code)}</span>
             {settings.value.mnemonics && <Mnemonic ch={ch} lang={lang} />}
-            {settings.value.mnemonics && (ch === 'E' || ch === 'T') && <span class="ls-mn-rule muted text-s">{tr('mnRule')}</span>}
+            {settings.value.mnemonics && (ch === 'E' || ch === 'T') && <span class="ls-mn-rule muted text-s">{tr(settings.value.routeMnemonics && lang === 'de' ? 'mnRuleRoute' : 'mnRule')}</span>}
           </div>
         </div>
       }
@@ -1606,7 +1607,7 @@ const TEST_HOOKS = (() => {
  * meldet sich beim Ablauf; schließt der Ablauf auf normalem Weg, wird der Eintrag wieder entfernt.
  * Auf Modulebene, weil beim Wechsel zur nächsten Lektion ein Ablauf endet und sofort der nächste beginnt.
  */
-const backTrap = (() => {
+export const backTrap = (() => {
   let onBack: (() => void) | null = null;
   let entry = false;
   let skip = 0;

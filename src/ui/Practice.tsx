@@ -10,9 +10,10 @@ import { learnedChars, mastery, progress, settings, topConfusions } from '../cor
 import { strings } from '../i18n';
 import { CodeMarks } from './CodeMarks';
 import { usePlayer } from './hooks';
-import { Segmented } from './kit';
 import { CharButton, ConfusionList, LessonRunner } from './Lesson';
 import { tab } from './shell';
+import { CarMode } from './CarMode';
+import { Icon, Segmented } from './kit';
 
 const tr = strings({
   title: ['Üben', 'Practice'],
@@ -41,6 +42,9 @@ const tr = strings({
     'Für Wörter reichen deine Zeichen noch nicht ganz; es kommen einzelne Zeichen.',
     'Your characters do not make enough words yet; you will get single characters instead.',
   ],
+  car: ['Im Automodus üben', 'Practise in car mode'],
+  carTitle: ['Üben im Auto', 'Car practice'],
+  carHint: ['Nur Hören und laut antworten, ohne Tippen.', 'Listen and answer out loud only, nothing to tap.'],
   runRx: ['Hören üben', 'Listening practice'],
   runTx: ['Senden üben', 'Sending practice'],
   status: ['Dein Stand', 'Your progress'],
@@ -67,6 +71,7 @@ type Pool = 'learned' | 'all';
 const opts = signal<{ dir: Dir; unit: Unit; pool: Pool; count: number }>({ dir: 'rx', unit: 'char', pool: 'learned', count: 10 });
 
 interface Run {
+  car?: boolean;
   steps: Step[];
   pool: string[];
   dir: Dir;
@@ -89,14 +94,14 @@ export function PracticeScreen() {
   const empty = pool.length === 0;
   const fewWords = !empty && o.unit === 'word' && practiceWords(pool, lang).length < 3;
 
-  const start = () => {
+  const start = (car = false) => {
     const cur = opts.value;
     const p = cur.pool === 'learned' ? learnedChars(settings.value.lang) : allChars(settings.value.lang);
     const steps = buildPractice({ dir: cur.dir, unit: cur.unit, pool: p, lang: settings.value.lang, count: cur.count });
     if (!steps.length) return;
     audio.wake();
     player.stop();
-    setRun((r) => ({ steps, pool: p, dir: cur.dir, n: (r?.n ?? 0) + 1 }));
+    setRun((r) => ({ steps, pool: p, dir: cur.dir, car, n: (r?.n ?? 0) + 1 }));
   };
 
   // Stand: geübte Zeichen, unsicherste zuerst; danach die noch nicht geübten in Kursreihenfolge.
@@ -180,9 +185,14 @@ export function PracticeScreen() {
           </div>
         ) : (
           <div class="pr-go">
-            <button type="button" class="btn btn-primary btn-l btn-block" onClick={start}>
+            <button type="button" class="btn btn-primary btn-l btn-block" onClick={() => start()}>
               {tr('start')}
             </button>
+            {settings.value.voice && o.dir === 'rx' && (
+              <button type="button" class="btn btn-quiet pr-car" onClick={() => start(true)}>
+                <Icon name="car" /> {tr('car')}
+              </button>
+            )}
             <p class="muted text-s" aria-live="polite">
               {fewWords ? tr('fewWords') : tr('poolInfo', { n: pool.length })}
             </p>
@@ -233,7 +243,17 @@ export function PracticeScreen() {
         )}
       </div>
 
-      {run && (
+      {run && run.car && (
+        <CarMode
+          key={run.n}
+          kind="practice"
+          title={tr('carTitle')}
+          steps={run.steps}
+          onClose={() => setRun(null)}
+          onAgain={() => start(true)}
+        />
+      )}
+      {run && !run.car && (
         <LessonRunner
           key={run.n}
           kind="practice"
@@ -241,7 +261,7 @@ export function PracticeScreen() {
           steps={run.steps}
           pool={run.pool}
           onClose={() => setRun(null)}
-          onAgain={start}
+          onAgain={() => start()}
         />
       )}
     </section>

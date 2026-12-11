@@ -71,42 +71,41 @@ const EN: Record<string, string> = {
 export const MNEMONICS: Record<Lang, Record<string, string>> = { de: DE, en: EN };
 
 /**
- * Merkwörter von innen nach außen (nur Deutsch): Sie beginnen dort, wo der Weg auf der Karte beginnt,
- * also mit E (erstes Zeichen Punkt, nach links) oder mit T (erstes Zeichen Strich, nach rechts).
- * Gleiche Regel wie oben: Silben mit O oder Ö sind Striche. Wo möglich ist die O-Silbe auch die
- * lange, betonte (Ton, Tor), die anderen bleiben leicht.
+ * Merkwörter von innen nach außen (nur Deutsch): kleine Sätze, deren Wörter der Reihe nach mit den
+ * Buchstaben auf dem Weg beginnen. Zu B führt der Weg über T, N, D: „Tante Nina dirigiert Bach“.
+ * Punkt oder Strich steckt in der Richtung des Wegs, nicht in den Silben.
  */
 export const ROUTE_DE: Record<string, string> = {
   E: 'Eis',
-  I: 'Ei-mer',
-  S: 'E-le-fant',
-  H: 'Ei-er-sa-lat',
-  A: 'E-cho',
-  U: 'E-lek-tron',
-  V: 'Ei-er-li-kör',
-  F: 'Ei-er-ko-cher',
-  R: 'E-po-che',
-  L: 'Ein-topf-ge-richt',
-  W: 'E-cho-lot',
-  P: 'Er-go-no-mie',
-  J: 'Ein-mo-tor-boot',
-  Ä: 'Er-ho-lungs-ort',
-  Ü: 'Ei-sen-ko-loss',
-  T: 'Ton',
-  N: 'Ton-band',
-  D: 'Ton-lei-ter',
-  B: 'Ton-band-ge-rät',
-  X: 'Ton-stu-di-o',
-  K: 'Tro-pen-holz',
-  C: 'Tor-ten-bo-den',
-  Y: 'Tro-pen-holz-boot',
-  M: 'Ton-kopf',
-  G: 'Tom-bo-la',
-  Z: 'Top-mo-del-le',
-  Q: 'Tor-pfos-ten-holz',
-  O: 'Ton-mo-tor',
-  Ö: 'To-po-lo-gie',
-  CH: 'Ton-pro-to-koll',
+  I: 'Elf-Igel',
+  S: 'Elf-Igel-singen',
+  H: 'Elf-Igel-singen-heiser',
+  V: 'Elf-Igel-singen-vierstimmig',
+  U: 'Elf-Igel-unterwegs',
+  F: 'Elf-Igel-unterwegs-feiern',
+  Ü: 'Elf-Igel-unterwegs-üben',
+  A: 'Eine-Amsel',
+  R: 'Eine-Amsel-ruft',
+  L: 'Eine-Amsel-ruft-laut',
+  Ä: 'Eine-Amsel-räumt-Äste',
+  W: 'Eine-Amsel-wartet',
+  P: 'Eine-Amsel-wartet-pünktlich',
+  J: 'Eine-Amsel-wartet-jubelnd',
+  T: 'Tee',
+  N: 'Tante-Nina',
+  D: 'Tante-Nina-dirigiert',
+  B: 'Tante-Nina-dirigiert-Bach',
+  X: 'Tante-Nina-dirigiert-Xylophone',
+  K: 'Tante-Nina-kocht',
+  C: 'Tante-Nina-kocht-Curry',
+  Y: 'Tante-Nina-kann-Yoga',
+  M: 'Tom-malt',
+  G: 'Tom-malt-Giraffen',
+  Z: 'Tom-malt-große-Zebras',
+  Q: 'Tom-malt-große-Quallen',
+  O: 'Tom-malt-Obst',
+  Ö: 'Tom-malt-ohne-Öl',
+  CH: 'Tom-malt-oft-Chaos',
 };
 
 /** Gibt es die Merkwörter von innen nach außen in dieser Sprache? */

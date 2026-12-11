@@ -44,6 +44,11 @@
   text-align: center;
 }
 
+.pr-car {
+  align-self: center;
+  color: var(--brass-hi);
+}
+
 .pr-none {
   display: flex;
   flex-direction: column;

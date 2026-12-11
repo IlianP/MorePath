@@ -7,6 +7,7 @@ import { buildLesson, charsUpTo, lessonsFor, nextLesson, type Lesson, type Step 
 import { progress, settings } from '../core/store';
 import { pick, strings } from '../i18n';
 import { Icon } from './kit';
+import { CarMode } from './CarMode';
 import { CharBadge, LessonRunner, Stars } from './Lesson';
 
 const tr = strings({
@@ -24,6 +25,8 @@ const tr = strings({
   startNamed: ['Lektion {name} starten', 'Start lesson {name}'],
   repeat: ['Wiederholen', 'Repeat'],
   repeatNamed: ['Lektion {name} wiederholen', 'Repeat lesson {name}'],
+  car: ['Automodus', 'Car mode'],
+  carNamed: ['Lektion {name} im Automodus', 'Lesson {name} in car mode'],
   next: ['Als Nächstes', 'Up next'],
   done: ['abgeschlossen', 'completed'],
   route: ['Lektionen', 'Lessons'],
@@ -31,6 +34,7 @@ const tr = strings({
 });
 
 interface Run {
+  car?: boolean;
   lesson: Lesson;
   steps: Step[];
   n: number;
@@ -44,9 +48,9 @@ export function CourseScreen() {
   const doneCount = lessons.filter((l) => prog.lessons[l.id]).length;
   const [run, setRun] = useState<Run | null>(null);
 
-  const start = (lesson: Lesson) => {
+  const start = (lesson: Lesson, car = false) => {
     audio.wake();
-    setRun((r) => ({ lesson, steps: buildLesson(lesson.id, settings.value.lang), n: (r?.n ?? 0) + 1 }));
+    setRun((r) => ({ lesson, steps: buildLesson(lesson.id, settings.value.lang), car, n: (r?.n ?? 0) + 1 }));
   };
 
   const following = run ? (lessonsFor(lang)[lessons.findIndex((l) => l.id === run.lesson.id) + 1] ?? null) : null;
@@ -95,13 +99,29 @@ export function CourseScreen() {
                   {!isNext && <Icon name={res ? 'replay' : 'play'} />}
                   {res ? tr('repeat') : tr('start')}
                 </button>
+                {settings.value.voice && l.kind !== 'basics' && (
+                  <button type="button" class="btn btn-quiet co-car" aria-label={tr('carNamed', { name })} onClick={() => start(l, true)}>
+                    <Icon name="car" /> {tr('car')}
+                  </button>
+                )}
               </div>
             </li>
           );
         })}
       </ol>
 
-      {run && (
+      {run && run.car && (
+        <CarMode
+          key={run.n}
+          kind="lesson"
+          lessonId={run.lesson.id}
+          title={pick(run.lesson.title)}
+          steps={run.steps}
+          onClose={() => setRun(null)}
+          onNext={following && following.kind !== 'basics' ? () => start(following, true) : null}
+        />
+      )}
+      {run && !run.car && (
         <LessonRunner
           key={run.n}
           kind="lesson"

@@ -26,6 +26,8 @@ export interface Settings {
   mnemonics: boolean;
   /** Merkwörter von innen nach außen (beginnen mit E oder T) */
   routeMnemonics: boolean;
+  /** Sprachsteuerung zum Üben ohne Tippen (Freisprechen) anbieten */
+  voice: boolean;
 }
 
 export interface CharStat {
@@ -76,6 +78,7 @@ export function defaultSettings(): Settings {
     vibrate: false,
     mnemonics: true,
     routeMnemonics: false,
+    voice: false,
   };
 }
 
@@ -103,6 +106,7 @@ export function cleanSettings(raw: unknown): Settings {
     vibrate: raw.vibrate === true,
     mnemonics: raw.mnemonics !== false,
     routeMnemonics: raw.routeMnemonics === true,
+    voice: raw.voice === true,
   };
 }
 

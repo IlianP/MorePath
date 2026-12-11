@@ -297,18 +297,17 @@ describe('Merkwörter von innen nach außen', () => {
   it('gibt es für jeden Buchstaben des deutschen Baums', () => {
     for (const ch of [...Object.keys(LETTERS), ...Object.keys(UMLAUTS)]) expect(ROUTE_DE[ch], ch).toBeTruthy();
   });
-  it('beginnen mit E (Punkt zuerst) oder T (Strich zuerst)', () => {
-    for (const [ch, word] of Object.entries(ROUTE_DE)) expect(word[0], `${ch} ${word}`).toBe(CODE[ch][0] === '.' ? 'E' : 'T');
-  });
-  it('folgen der O-Regel mit einer Silbe je Zeichen', () => {
-    for (const [ch, word] of Object.entries(ROUTE_DE)) {
-      const code = word.split('-').map((s) => (/[oö]/i.test(s) ? '-' : '.')).join('');
-      expect(code, `${ch} ${word}`).toBe(CODE[ch]);
+  it('jedes Wort beginnt mit dem nächsten Buchstaben auf dem Weg', () => {
+    for (const [ch, phrase] of Object.entries(ROUTE_DE)) {
+      const words = phrase.split('-');
+      const route = prefixes(CODE[ch]).map((c) => decode(c, 'de')!);
+      expect(words.length, phrase).toBe(route.length);
+      words.forEach((w, i) => expect(w.toUpperCase().startsWith(route[i]), `${ch}: ${w} / ${route[i]}`).toBe(true));
     }
   });
   it('sind eindeutig und werden nur auf Wunsch und nur auf Deutsch benutzt', () => {
     expect(new Set(Object.values(ROUTE_DE)).size).toBe(Object.keys(ROUTE_DE).length);
-    expect(mnemonic('D', 'de', true)).toEqual(['Ton', 'lei', 'ter']);
+    expect(mnemonic('D', 'de', true)).toEqual(['Tante', 'Nina', 'dirigiert']);
     expect(mnemonic('D', 'de')).toEqual(MNEMONICS.de.D.split('-'));
     expect(mnemonic('D', 'en', true)).toEqual(MNEMONICS.en.D.split('-'));
   });

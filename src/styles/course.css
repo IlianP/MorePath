@@ -132,6 +132,11 @@
   margin-top: 2px;
 }
 
+.co-car {
+  margin-top: 2px;
+  color: var(--brass-hi);
+}
+
 .co-start-quiet {
   padding: 0 var(--s3) 0 0;
   color: var(--brass-hi);

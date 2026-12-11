@@ -1,0 +1,267 @@
+/* Automodus: große Flächen, wenig Text, Vorlesen statt Lesen. */
+
+.car {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  background: var(--ground);
+  color: var(--ivory);
+}
+
+.car-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s4);
+}
+
+.car-badge {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--brass-hi);
+}
+
+.car-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.car-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.car-bar {
+  flex: none;
+  height: 6px;
+  margin: 0 var(--s4);
+  border-radius: 3px;
+  background: var(--ground-3);
+  overflow: hidden;
+}
+
+.car-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--brass);
+  transform-origin: left center;
+  transition: transform 320ms ease-out;
+}
+
+.car-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--s4);
+}
+
+.car-intro,
+.car-stage {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.car-stage {
+  align-items: center;
+  text-align: center;
+}
+
+.car-lead {
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+.car-warn {
+  padding: var(--s3);
+  border: 1px solid var(--wrong);
+  border-radius: var(--radius);
+  color: var(--wrong);
+}
+
+.car-sum-title {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+}
+
+.car-spell summary {
+  cursor: pointer;
+  padding: var(--s2) 0;
+  color: var(--ivory-dim);
+}
+
+.car-spell-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--s1) var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+
+.car-spell-list b {
+  display: inline-block;
+  min-width: 1.6em;
+  color: var(--brass-hi);
+  font-family: var(--font-display);
+}
+
+/* Die große Fläche zeigt, wer gerade dran ist: Ton, Zuhören, Ergebnis. */
+.car-ring {
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 34vw, 170px);
+  aspect-ratio: 1;
+  border: 3px solid var(--brass);
+  border-radius: 50%;
+  color: var(--brass-hi);
+}
+
+.car-ring-icon {
+  width: 44%;
+  height: 44%;
+}
+
+.car-listening .car-ring {
+  border-color: var(--dit);
+  color: var(--dit);
+  animation: car-pulse 1.4s ease-in-out infinite;
+}
+
+.car-v-ok .car-ring {
+  background: var(--brass);
+  color: var(--ground);
+}
+
+.car-v-bad .car-ring,
+.car-v-skip .car-ring {
+  border-color: var(--wrong);
+}
+
+.car-wave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40%;
+}
+
+.car-wave i {
+  display: block;
+  width: 6px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--dah);
+  animation: car-wave 0.9s ease-in-out infinite;
+}
+
+.car-wave i:nth-child(2) { animation-delay: 0.12s; }
+.car-wave i:nth-child(3) { animation-delay: 0.24s; }
+.car-wave i:nth-child(4) { animation-delay: 0.36s; }
+.car-wave i:nth-child(5) { animation-delay: 0.48s; }
+
+.car-status {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.car-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.car-big {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 22vw, 6.5rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.car-big-word {
+  font-size: clamp(2.2rem, 12vw, 3.6rem);
+  overflow-wrap: anywhere;
+}
+
+.car-board {
+  width: min(220px, 52vw);
+}
+
+.car-heard {
+  font-size: 0.95rem;
+}
+
+.car-missed ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.car-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.car-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+}
+
+.car-foot .btn {
+  min-height: 64px;
+}
+
+@keyframes car-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(132, 230, 214, 0.45); }
+  50% { box-shadow: 0 0 0 18px rgba(132, 230, 214, 0); }
+}
+
+@keyframes car-wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car-listening .car-ring,
+  .car-wave i {
+    animation: none;
+  }
+  .car-bar-fill {
+    transition: none;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .car-ring {
+    width: 90px;
+  }
+  .car-board {
+    display: none;
+  }
+}
