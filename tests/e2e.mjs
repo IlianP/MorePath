@@ -179,14 +179,21 @@ async function runApp(browser, view) {
 
   /* ---------- Sprache ---------- */
   step('Sprache wechseln');
-  await page.locator('.sh-tools').getByRole('radio', { name: 'EN' }).click();
-  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  check((await page.locator('.sh-tools [role="radio"]').count()) === 0, 'Sprachwahl nur in den Einstellungen');
+  const setLang = async (open, name, code) => {
+    await page.click(`.sh-tools [aria-label="${open}"]`);
+    await page.waitForSelector('.kt-sheet[open]');
+    await page.locator('.kt-sheet').getByRole('radio', { name }).click();
+    await page.waitForFunction((c) => document.documentElement.lang === c, code);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.kt-sheet[open]'));
+  };
+  await setLang('Einstellungen', 'English', 'en');
   const navEn = await page.locator(`.sh-nav-${mobile ? 'bottom' : 'top'}`).innerText();
   check(/Map/.test(navEn) && /Course/.test(navEn) && /Practice/.test(navEn), 'Navigation ist englisch');
   check(await page.getByRole('radio', { name: 'Key it yourself' }).isVisible(), 'Werkzeuge sind englisch');
   await shot('karte-englisch');
-  await page.locator('.sh-tools').getByRole('radio', { name: 'DE' }).click();
-  await page.waitForFunction(() => document.documentElement.lang === 'de');
+  await setLang('Settings', 'Deutsch', 'de');
 
   /* ---------- Kurs ---------- */
   step('Kurs');

@@ -60,7 +60,10 @@ export type Rng = () => number;
 
 function defaultLang(): Lang {
   try {
-    return typeof navigator !== 'undefined' && /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+    if (typeof navigator === 'undefined') return 'en';
+    // Bevorzugte Sprache des Browsers: Deutsch (de, de-AT, de-CH …) auf Deutsch, alles andere auf Englisch.
+    const first = navigator.languages?.[0] ?? navigator.language ?? '';
+    return /^de\b/i.test(first) ? 'de' : 'en';
   } catch {
     return 'en';
   }

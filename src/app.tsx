@@ -1,15 +1,15 @@
 /** Rahmen der App: Kopfzeile, drei Bereiche, Einstellungen. */
 
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import './styles/shell.css';
-import { settings, setSetting } from './core/store';
+import { settings } from './core/store';
 import { stopPlayback } from './core/audio';
 import { strings } from './i18n';
 import { CourseScreen } from './ui/Course';
 import { Explore } from './ui/Explore';
 import { PracticeScreen } from './ui/Practice';
 import { SettingsSheet, settingsOpen } from './ui/Settings';
-import { IconButton, Segmented } from './ui/kit';
+import { IconButton } from './ui/kit';
 import { tab, type Tab } from './ui/shell';
 import { Wordmark } from './ui/Wordmark';
 
@@ -18,7 +18,8 @@ const tr = strings({
   course: ['Kurs', 'Course'],
   practice: ['Üben', 'Practice'],
   nav: ['Bereiche', 'Sections'],
-  lang: ['Sprache', 'Language'],
+  full: ['Vollbild', 'Full screen'],
+  fullExit: ['Vollbild beenden', 'Exit full screen'],
   settings: ['Einstellungen', 'Settings'],
   skip: ['Zum Inhalt springen', 'Skip to content'],
 });
@@ -83,6 +84,39 @@ function Tabs({ place }: { place: 'top' | 'bottom' }) {
   );
 }
 
+type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void; webkitFullscreenEnabled?: boolean };
+type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+
+/** Vollbild blendet die Leisten des Browsers aus, damit die Karte größer wird. Wo der Browser es nicht kann (iPhone), fehlt der Knopf. */
+function FullscreenButton() {
+  const d = document as FsDoc;
+  const supported = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled);
+  const isFull = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+  const [full, setFull] = useState(isFull);
+  useEffect(() => {
+    const on = () => setFull(isFull());
+    document.addEventListener('fullscreenchange', on);
+    document.addEventListener('webkitfullscreenchange', on);
+    return () => {
+      document.removeEventListener('fullscreenchange', on);
+      document.removeEventListener('webkitfullscreenchange', on);
+    };
+  }, []);
+  if (!supported) return null;
+  const toggle = async () => {
+    try {
+      if (isFull()) await (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.());
+      else {
+        const el = document.documentElement as FsEl;
+        await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.());
+      }
+    } catch {
+      /* abgelehnt: nichts zu tun */
+    }
+  };
+  return <IconButton icon={full ? 'shrink' : 'expand'} label={tr(full ? 'fullExit' : 'full')} pressed={full} onClick={() => void toggle()} />;
+}
+
 export function App() {
   const lang = settings.value.lang;
   const current = tab.value;
@@ -104,16 +138,7 @@ export function App() {
           </h1>
           <Tabs place="top" />
           <div class="sh-tools">
-            <Segmented
-              compact
-              label={tr('lang')}
-              value={lang}
-              onChange={(v) => setSetting('lang', v)}
-              options={[
-                { value: 'de', label: 'DE' },
-                { value: 'en', label: 'EN' },
-              ]}
-            />
+            <FullscreenButton />
             <IconButton icon="gear" label={tr('settings')} onClick={() => (settingsOpen.value = true)} />
           </div>
         </div>
