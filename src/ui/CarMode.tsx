@@ -65,6 +65,10 @@ const tr = strings({
   sumTitle: ['Geschafft', 'Done'],
   sumScore: ['{r} von {t} beim ersten Versuch richtig', '{r} of {t} right on the first try'],
   sumMissed: ['Hier warst du unsicher', 'Where you were unsure'],
+  logCopy: ['Erkennungsprotokoll kopieren', 'Copy recognition log'],
+  logCopied: ['Kopiert. Füge es in den Chat oder eine Nachricht ein.', 'Copied. Paste it into a chat or message.'],
+  logFailed: ['Kopieren ging nicht. Markiere den Text unten.', 'Copying failed. Select the text below.'],
+  logShow: ['Was die Spracherkennung gehört hat', 'What speech recognition heard'],
   sumNone: ['Keine Aufgabe beantwortet.', 'No item answered.'],
   lessonDone: ['Lektion nach Gehör abgeschlossen. Das Tasten kannst du später in der App üben.', 'Lesson completed by ear. You can practise keying later in the app.'],
   next: ['Nächste Lektion', 'Next lesson'],
@@ -133,6 +137,15 @@ interface View {
   error?: 'mic' | 'nomic' | 'net' | 'unsupported' | 'lang';
 }
 
+/** Ein Eintrag im Erkennungsprotokoll: zum Kopieren, damit Verhörer nachgetragen werden können. */
+interface LogEntry {
+  target: string;
+  alts: string[];
+  result: string;
+  local?: boolean;
+  error?: string;
+}
+
 interface Summary {
   right: number;
   total: number;
@@ -162,6 +175,8 @@ export function CarMode(props: CarProps) {
   const [view, setView] = useState<View>({ phase: 'intro', i: 0, total: carItems(steps).length });
   const [summary, setSummary] = useState<Summary | null>(null);
   const ctl = useRef<Ctl | null>(null);
+  const log = useRef<LogEntry[]>([]);
+  const [copyState, setCopyState] = useState<'' | 'ok' | 'fail'>('');
   const viewRef = useRef(view);
   viewRef.current = view;
   const lang = settings.value.lang;
@@ -285,6 +300,7 @@ export function CarMode(props: CarProps) {
         const byVoice = !cmd;
         c.override = null;
         if (!cmd) cmd = interpretCommand(h.alts, L);
+        if (cmd) log.current.push({ target: item.text, alts: h.alts, result: byVoice ? `Befehl ${cmd}` : `Knopf ${cmd}`, local: h.local, error: h.error });
         const fatal = h.error ? FATAL[h.error] : undefined;
         if (fatal && !cmd) {
           setView({ phase: 'error', i, total: items.length, error: fatal });
@@ -316,6 +332,13 @@ export function CarMode(props: CarProps) {
           ok = r.ok;
           best = r.best;
         }
+        log.current.push({
+          target: item.text,
+          alts: h.alts,
+          result: !h.alts.length || (!ok && !best) ? '–' : `${best ?? '?'} ${ok ? '✓' : '✗'}`,
+          local: h.local,
+          error: h.error,
+        });
         if (!h.alts.length || (!ok && !best)) {
           silent++;
           if (silent < 2) {
@@ -376,6 +399,8 @@ export function CarMode(props: CarProps) {
     audio.wake();
     const c: Ctl = { aborted: false, cancels: new Set(), override: null, listenCancel: null };
     ctl.current = c;
+    log.current = [];
+    setCopyState('');
     setSummary(null);
     setView({ phase: 'playing', i: 0, total: carItems(steps).length });
     void run(c);
@@ -392,6 +417,30 @@ export function CarMode(props: CarProps) {
     if (ctl.current) ctl.current.override = 'stop';
     abort();
   };
+  const logText = () => {
+    const build = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src.split('/').pop() ?? 'dev';
+    const where = log.current.some((e) => e.local) ? (log.current.every((e) => e.local) ? 'Gerät' : 'Gerät/online') : 'online';
+    const head = [
+      `MorsePath Automodus · ${new Date().toLocaleString('de-DE')} · ${settings.value.lang} · ${build}`,
+      `Runde: ${title} · Erkennung: ${where}`,
+      navigator.userAgent,
+    ];
+    const lines = log.current.map((e, k) => {
+      const heard = e.alts.length ? e.alts.map((a) => `„${a}“`).join(' | ') : '(nichts)';
+      return `${k + 1}. Ziel ${e.target} · gehört: ${heard} → ${e.result}${e.error ? ` · Fehler ${e.error}` : ''}`;
+    });
+    return [...head, '', ...lines].join('\n');
+  };
+  const copyLog = async () => {
+    const text = logText();
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState('ok');
+    } catch {
+      setCopyState('fail');
+    }
+  };
+
   const stopRef = useRef(stop);
   stopRef.current = stop;
 
@@ -535,6 +584,22 @@ export function CarMode(props: CarProps) {
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+            {log.current.length > 0 && (
+              <div class="car-log">
+                <button type="button" class="btn btn-quiet" onClick={() => void copyLog()}>
+                  <Icon name="copy" /> {tr('logCopy')}
+                </button>
+                {copyState && (
+                  <p class="muted text-s" role="status">
+                    {tr(copyState === 'ok' ? 'logCopied' : 'logFailed')}
+                  </p>
+                )}
+                <details open={copyState === 'fail'}>
+                  <summary class="text-s">{tr('logShow')}</summary>
+                  <pre class="car-log-text">{logText()}</pre>
+                </details>
               </div>
             )}
             <div class="car-actions">

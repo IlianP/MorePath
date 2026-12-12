@@ -265,3 +265,32 @@
     display: none;
   }
 }
+
+.car-log {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+
+.car-log details {
+  width: 100%;
+}
+
+.car-log summary {
+  cursor: pointer;
+  color: var(--ivory-dim, inherit);
+}
+
+.car-log-text {
+  max-height: 12rem;
+  overflow: auto;
+  margin: var(--s2) 0 0;
+  padding: var(--s2) var(--s3);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.25);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}

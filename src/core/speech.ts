@@ -39,6 +39,8 @@ export interface Heard {
   alts: string[];
   /** Fehlercode des Browsers („not-allowed“, „network“ …), sonst leer. Stille ist kein Fehler. */
   error?: string;
+  /** true: Erkennung lief auf dem Gerät, false: über den Dienst des Browsers */
+  local?: boolean;
 }
 
 export interface Listening {
@@ -107,7 +109,7 @@ export function listen(lang: Lang, timeoutMs = 7000, hints: [string, number][] =
         const localFailed =
           usedLocal && !alts.length && (error === 'language-not-supported' || error === 'service-not-allowed' || error === 'phrases-not-supported');
         if (localFailed) localOff.add(lang);
-        resolve({ alts, error: localFailed ? undefined : error, localFailed });
+        resolve({ alts, error: localFailed ? undefined : error, localFailed, local: usedLocal });
       };
       void (async () => {
         try {

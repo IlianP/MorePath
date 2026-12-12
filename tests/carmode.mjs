@@ -107,6 +107,10 @@ try {
   check(spoken.some((t) => /^Fertig\. 2 von 3 richtig/.test(t)), 'Ergebnis wurde vorgelesen');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('morsepath.v1')).progress.chars);
   check(Object.keys(stored).length >= 2, 'Ergebnisse stehen im Lernstand');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.locator('.car').getByRole('button', { name: 'Erkennungsprotokoll kopieren' }).click();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  check(/Ziel .* gehört: „.+“ → . ✗/.test(clip) && /Befehl repeat/.test(clip), 'Erkennungsprotokoll lässt sich kopieren');
   await page.screenshot({ path: 'tests/shots/car-summary.png' });
   await page.locator('.car').getByRole('button', { name: 'Fertig' }).click();
   check((await page.locator('.car').count()) === 0, 'Fertig schließt den Automodus');
